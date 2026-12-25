@@ -1,0 +1,139 @@
+name: Zip theke APK
+on:
+  push:
+    paths: ['app.zip', '.github/workflows/build-apk.yml']
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: App er naam
+        default: Avi App
+      app_id:
+        description: Package ID
+        default: com.avi.zipapp
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+
+      - name: Zip theke Android project banano
+        env:
+          APP_NAME: ${{ inputs.app_name || 'Avi App' }}
+          APP_ID: ${{ inputs.app_id || 'com.avi.zipapp' }}
+        run: |
+          python3 -I - <<'PY'
+          import os, re, sys, shutil, zipfile, tempfile
+          from pathlib import Path
+          from xml.sax.saxutils import quoteattr
+
+          if not Path('app.zip').is_file():
+              sys.exit('app.zip pawa jayni. Repo te app.zip naame upload korun.')
+          app_id = os.environ['APP_ID'].strip()
+          if not re.fullmatch(r'[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+', app_id):
+              sys.exit('Package ID thik nei. Udahoron: com.example.myapp')
+          name = os.environ['APP_NAME'].strip().lstrip('@?') or 'Avi App'
+
+          tmp = Path(tempfile.mkdtemp())
+          zipfile.ZipFile('app.zip').extractall(tmp)
+          pages = sorted((p for p in tmp.rglob('index.html') if '__MACOSX' not in p.parts),
+                         key=lambda p: len(p.parts))
+          if not pages:
+              sys.exit('Zip e index.html nei. Shudhu website zip diye APK hobe.')
+
+          main = Path('android/app/src/main')
+          shutil.copytree(pages[0].parent, main / 'assets/www')
+
+          def write(path, text):
+              path = Path(path)
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_text(text, encoding='utf-8')
+
+          write('android/settings.gradle', '''
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          ''')
+          write('android/gradle.properties', 'android.useAndroidX=true\n')
+          write('android/build.gradle',
+                "plugins { id 'com.android.application' version '8.7.3' apply false }\n")
+          write('android/app/build.gradle', f'''
+          plugins {{ id 'com.android.application' }}
+          android {{
+              namespace 'com.zipapp.shell'
+              compileSdk 34
+              defaultConfig {{
+                  applicationId '{app_id}'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }}
+          }}
+          dependencies {{ implementation 'androidx.webkit:webkit:1.11.0' }}
+          ''')
+          write(main / 'AndroidManifest.xml', f'''<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <application android:label={quoteattr(name)}
+                android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          ''')
+          write(main / 'java/com/zipapp/shell/MainActivity.java', '''
+          package com.zipapp.shell;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import androidx.webkit.WebViewAssetLoader;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  web = new WebView(this);
+                  web.getSettings().setJavaScriptEnabled(true);
+                  web.getSettings().setDomStorageEnabled(true);
+                  final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+                      .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
+                      .build();
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                          return loader.shouldInterceptRequest(r.getUrl());
+                      }
+                  });
+                  web.setWebChromeClient(new WebChromeClient());
+                  setContentView(web);
+                  web.loadUrl("https://appassets.androidplatform.net/www/index.html");
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+              }
+          }
+          ''')
+          PY
+
+      - name: APK build
+        run: gradle -p android assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
