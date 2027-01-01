@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B2140">
+<title>Avi's World</title>
+<style>
+:root{--ink:#1B2140;--paper:#F3F5FA;--card:#fff;--line:#DCE1EE;--mute:#5C6480;--teal:#0E7C86;--gold:#F2A91B;--bar:#1B2140}
+[data-theme=dark]{--ink:#EEEAFF;--paper:#0b0b1a;--card:#15152c;--line:#33305c;--mute:#A8A3CC;--teal:#00e5ff;--bar:#100a24;--gold:#ff00ff}
+[data-theme=dark] header{border-bottom:2px solid #ff00ff;box-shadow:0 0 18px #ff00ff66}[data-theme=dark] h1,[data-theme=dark] .brand{text-shadow:0 0 12px #ff00ffaa}[data-theme=dark] .tile:hover{box-shadow:0 0 14px #00e5ff55}
+summary{cursor:pointer;padding:8px 10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;min-height:42px}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+[data-theme=dark] button.pri{color:#0B0E20}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:4px 0 10px}
+input[type=checkbox]{width:auto}
+header{position:fixed;inset:0 0 auto;height:56px;background:var(--bar);color:#fff;display:flex;align-items:center;gap:6px;padding:0 10px;z-index:30}
+header button{background:none;border:0;color:#fff;min-height:40px;padding:6px 10px}
+header button:hover{background:#ffffff1c}
+.brand{font:700 19px/1.2 Georgia,serif;white-space:nowrap;display:flex;align-items:center}
+.brand b{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--gold);margin-right:8px}
+.menubar{display:flex;margin-left:14px}
+.menu{position:relative}
+.drop{display:none;position:absolute;top:44px;left:0;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 30px #0004}
+.menu.open .drop{display:block}
+.drop button{color:var(--ink);display:block;width:100%;text-align:left}
+.drop button:hover{background:var(--paper)}
+.sp{flex:1}
+aside{position:fixed;top:56px;bottom:0;left:0;width:232px;background:var(--card);border-right:1px solid var(--line);overflow:auto;padding:12px;z-index:25;transition:transform .2s,width .2s}
+aside h2{font-size:13px;color:var(--mute);margin:14px 10px 4px}
+aside button{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left}
+aside button.on,nav.tabs button.on{background:var(--paper);color:var(--teal);font-weight:700}
+main{margin:56px 0 0 232px;padding:22px;transition:margin .2s;min-height:calc(100vh - 56px)}
+body.mini aside{transform:translateX(-100%)}body.mini main{margin-left:0}
+.wrap{max-width:960px;margin:auto}
+h1{font:700 28px/1.25 Georgia,serif;margin-bottom:14px}
+h3{margin:20px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{text-align:left;padding:14px;border-radius:12px}
+.tile:hover{border-color:var(--teal)}
+.tile i{font-style:normal;font-size:28px;display:block}
+.tile b{display:block}.tile small{color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:560px}
+.out{font-size:22px;font-weight:700;margin-top:10px;word-break:break-word}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#sky{position:relative;height:250px;border-radius:16px;overflow:hidden;color:#fff;margin-bottom:8px}
+#sky canvas{position:absolute;inset:0;width:100%;height:100%}
+#sky div{position:absolute;left:20px;bottom:16px;text-shadow:0 2px 10px #0009}
+#sky strong{font:700 48px/1.1 Georgia,serif;display:block}
+.board{display:grid;gap:6px;max-width:330px;margin:10px 0;touch-action:none}
+.board button{aspect-ratio:1;font-size:24px;font-weight:700;padding:0;min-height:0}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+nav.tabs{display:none}
+.shade{display:none}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--bar);color:#fff;padding:9px 16px;border-radius:20px;z-index:50}
+.chat{height:300px;overflow:auto;margin-bottom:10px}
+.chat p{padding:8px 12px;border-radius:12px;background:var(--paper);margin:6px 0;width:fit-content;max-width:85%}
+.chat p.me{margin-left:auto;background:var(--teal);color:#fff}
+@media(max-width:760px){
+ .menubar{display:none}
+ main{margin-left:0;padding:14px 14px 84px}
+ aside{transform:translateX(-100%);width:260px}
+ body.drawer aside{transform:none}
+ body.drawer .shade{display:block;position:fixed;inset:56px 0 0;background:#0007;z-index:24}
+ nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:20;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ nav.tabs button{border:0;background:none;font-size:12px;padding:4px}
+ nav.tabs span{display:block;font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <button id="burger" aria-label="Toggle sidebar">☰</button>
+ <span class="brand"><b></b><span>Avi's World<small style="display:block;font:12px system-ui;opacity:.75">by Mr King Avi</small></span></span>
+ <div class="menubar" id="menubar"></div>
+ <span class="sp"></span>
+ <button id="find" aria-label="Search">🔍</button>
+ <button id="mode" aria-label="Light or dark">🌓</button>
+</header>
+<aside id="side"></aside>
+<div class="shade" id="shade"></div>
+<main><div class="wrap" id="view"></div></main>
+<nav class="tabs" id="tabs"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),V=$('#view');
+const store={get(k,d){try{const v=localStorage.getItem('aw_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('aw_'+k,JSON.stringify(v))}catch(e){}}};
+let timers=[],keyHandler=null,audio;
+const every=(f,ms)=>timers.push(setInterval(f,ms));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1800)}
+function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}
+function beep(f,d=.3){audio=audio||new AudioContext();audio.resume();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d)}
+const panel=h=>`<div class="panel">${h}</div>`;
+
+const P={}; // id:[icon,name,group,description,render]
+function add(id,icon,name,group,desc,fn){P[id]={icon,name,group,desc,fn}}
+const tiles=ids=>`<div class="grid">${ids.map(i=>`<button class="tile" data-go="${i}"><i>${P[i].icon}</i><b>${P[i].name}</b><small>${P[i].desc}</small></button>`).join('')}</div>`;
+const group=g=>Object.keys(P).filter(i=>P[i].group===g);
+
+/* Home with live sky */
+add('home','🏠','Home','Main','Your world at a glance',()=>{
+ V.innerHTML=`<div id="sky"><canvas></canvas><div><span id="hi"></span><strong id="clk"></strong><span id="dt"></span></div></div>
+ <div class="row">${['auto','summer','rain','winter'].map(w=>`<button data-w="${w}" class="${store.get('weather','auto')===w?'pri':''}">${w[0].toUpperCase()+w.slice(1)}</button>`).join('')}</div>
+ ${store.get('fav',[]).length?'<h3>Favourites</h3>'+tiles(store.get('fav',[]).filter(i=>P[i])):''}
+ <h3>Popular tools</h3>${tiles(['qr','calc','age','pass','bmi','emi','timer','color'])}<h3>Music</h3>${tiles(group('Music'))}<h3>Games</h3>${tiles(group('Games').slice(0,4))}`;
+ V.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{store.set('weather',b.dataset.w);go('home')});
+ const tick=()=>{const d=new Date,h=d.getHours(),n=store.get('name','');
+  $('#clk').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  $('#dt').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#hi').textContent=(h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<20?'Good evening':'Good night')+(n?', '+n:'')};
+ tick();every(tick,1000);sky();
+});
+function sky(){
+ const c=$('#sky canvas'),x=c.getContext('2d');c.width=c.clientWidth;c.height=c.clientHeight;
+ const W=c.width,H=c.height,now=new Date,h=now.getHours()+now.getMinutes()/60,m=now.getMonth();
+ let w=store.get('weather','auto');if(w==='auto')w=(m>=5&&m<=8)?'rain':(m>=10||m<=1)?'winter':'summer';
+ const day=h>=6&&h<18,pos=((h-6+24)%12)/12;
+ const col=!day?['#070B22','#26305E']:(h<8||h>16.5)?['#3B3F7A','#E58A5B']:w==='rain'?['#36425E','#73829E']:w==='winter'?['#4C6A92','#AFC3D8']:['#1463A8','#6FC3D6'];
+ const ps=Array.from({length:w==='summer'?(day?0:70):110},()=>[Math.random()*W,Math.random()*H,Math.random()]);
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const draw=()=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const sx=30+pos*(W-60),sy=H*.72-Math.sin(pos*Math.PI)*H*.55;
+  x.fillStyle=day?'#FFD46B':'#EEF0FF';x.beginPath();x.arc(sx,sy,22,0,7);x.fill();
+  x.fillStyle=x.strokeStyle='#ffffffcc';
+  ps.forEach(p=>{if(w==='rain'){x.lineWidth=1;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0]-3,p[1]+12);x.stroke();p[1]+=7+p[2]*5}
+   else{x.beginPath();x.arc(p[0],p[1],p[2]*(w==='winter'?2.6:1.4),0,7);x.fill();if(w==='winter'){p[1]+=.4+p[2];p[0]+=Math.sin(p[1]/30)*.4}}
+   if(p[1]>H){p[1]=0;p[0]=Math.random()*W}});
+  x.fillStyle='#10142A';x.beginPath();x.moveTo(0,H);for(let i=0;i<=W;i+=10)x.lineTo(i,H-22-Math.sin(i/90)*14-Math.sin(i/37)*5);x.lineTo(W,H);x.fill()};
+ draw();if(!still)every(draw,40);
+}
+add('tools','🧰','All tools','Main','Everyday utilities',()=>V.innerHTML='<h1>Tools</h1>'+tiles(group('Tools')));
+add('music','🎵','Music','Main','For music lovers',()=>V.innerHTML='<h1>Music</h1>'+tiles(group('Music')));
+add('games','🎮','Games','Main','Take a break',()=>V.innerHTML='<h1>Games</h1>'+tiles(group('Games')));
+
+/* Tools */
+add('qr','🔳','QR generator','Tools','Text or link to QR',()=>{
+ V.innerHTML=panel(`<label>Text or link<input id="q" value="https://mrkingavi.blogspot.com"></label><button class="pri" id="b">Make QR</button><div id="o" style="margin-top:14px;background:#fff;padding:12px;width:fit-content"></div>`);
+ $('#b').onclick=()=>{if(!window.QRCode)return toast('QR library needs internet');$('#o').innerHTML='';try{new QRCode($('#o'),{text:$('#q').value||' ',width:200,height:200})}catch(e){toast('Text is too long')}};$('#b').click()});
+add('calc','🧮','Calculator','Tools','Quick maths',()=>{
+ V.innerHTML=panel(`<input id="c" inputmode="none" aria-label="Expression"><div class="keys">${'C ( ) / 7 8 9 * 4 5 6 - 1 2 3 + 0 . ⌫ ='.split(' ').map(k=>`<button data-k="${k}" class="${k==='='?'pri':''}">${k}</button>`).join('')}</div>`);
+ V.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const i=$('#c'),k=b.dataset.k;if(k==='C')i.value='';else if(k==='⌫')i.value=i.value.slice(0,-1);else if(k==='='){const r=calc(i.value);r===null?toast('Check the expression'):i.value=r}else i.value+=k})});
+function calc(s){if(!/^[\d+\-*/(). ]+$/.test(s)||/\*\*|\/\//.test(s))return null;try{const r=Function('return '+s.replace(/\b0+(?=\d)/g,''))();return Number.isFinite(r)?+r.toPrecision(12):null}catch(e){return null}}
+add('age','🎂','Age calculator','Tools','Years, months, days',()=>{
+ V.innerHTML=panel(`<label>Date of birth<input type="date" id="d"></label><label>Age on<input type="date" id="t"></label><div class="out" id="o"></div>`);
+ const n=new Date;$('#t').value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ V.oninput=()=>{const a=new Date($('#d').value),b=new Date($('#t').value);if(!$('#d').value||b<a){$('#o').textContent='';return}
+  let y=b.getUTCFullYear()-a.getUTCFullYear(),m=b.getUTCMonth()-a.getUTCMonth(),d=b.getUTCDate()-a.getUTCDate();
+  if(d<0){m--;const prev=new Date(Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),0)).getUTCDate();d=b.getUTCDate()+Math.max(prev-a.getUTCDate(),0)}
+  if(m<0){y--;m+=12}$('#o').textContent=`${y} years, ${m} months, ${d} days`}});
+add('pass','🔑','Password maker','Tools','Strong random passwords',()=>{
+ V.innerHTML=panel(`<label>Length<input type="number" id="n" value="16" min="8" max="64"></label><button class="pri" id="b">Make password</button> <button id="cp">Copy</button><div class="out" id="o"></div>`);
+ $('#b').onclick=()=>{const s='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*?';const n=Math.min(64,Math.max(8,+$('#n').value||16));$('#o').textContent=[...crypto.getRandomValues(new Uint32Array(n))].map(v=>s[v%s.length]).join('')};
+ $('#cp').onclick=()=>copy($('#o').textContent);$('#b').click()});
+add('words','📝','Word counter','Tools','Words and characters',()=>{
+ V.innerHTML=panel(`<textarea id="t" rows="8" placeholder="Type or paste text"></textarea><div class="out" id="o">0 words, 0 characters</div>`);
+ $('#t').oninput=e=>{const v=e.target.value;$('#o').textContent=`${(v.trim().match(/\S+/g)||[]).length} words, ${[...v].length} characters`}});
+add('unit','📏','Unit converter','Tools','Length, weight, land',()=>{
+ const U={Length:{Metre:1,Kilometre:1000,Foot:.3048,Inch:.0254,Mile:1609.344},Weight:{Kilogram:1,Gram:.001,Pound:.45359237,Seer:.93310,Maund:37.3242},Land:{'Square foot':1,Decimal:435.6,Katha:720,Bigha:14400,Acre:43560}};
+ V.innerHTML=panel(`<select id="k">${Object.keys(U).map(k=>`<option>${k}</option>`).join('')}</select><input type="number" id="n" value="1" aria-label="Value"><select id="a" aria-label="From"></select><select id="b" aria-label="To"></select><div class="out" id="o"></div><small>Katha and bigha differ by region. This uses 720 and 14,400 sq ft.</small>`);
+ const run=()=>{const u=U[$('#k').value];$('#o').textContent=+(($('#n').value*u[$('#a').value])/u[$('#b').value]).toPrecision(8)+' '+$('#b').value};
+ const fill=()=>{const o=Object.keys(U[$('#k').value]).map(k=>`<option>${k}</option>`).join('');$('#a').innerHTML=o;$('#b').innerHTML=o;$('#b').selectedIndex=1;run()};
+ fill();V.oninput=e=>e.target.id==='k'?fill():run()});
+add('img','🖼️','Image resizer','Tools','Resize and compress',()=>{
+ V.innerHTML=panel(`<input type="file" id="f" accept="image/*"><label>Width in pixels<input type="number" id="w" value="300"></label><label>Quality<input type="range" id="q" min="10" max="100" value="80"></label><button class="pri" id="b">Resize</button><div id="o" style="margin-top:10px"></div>`);
+ $('#b').onclick=()=>{const f=$('#f').files[0];if(!f)return toast('Choose a photo first');const im=new Image;im.onload=()=>{const c=document.createElement('canvas');c.width=Math.min(4000,Math.max(1,+$('#w').value||300));c.height=Math.max(1,Math.round(c.width*im.height/im.width));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',$('#q').value/100);$('#o').innerHTML=`<img src="${u}" style="max-width:100%" alt="Resized photo"><p>${c.width}×${c.height}, about ${Math.round(u.length*.75/1024)} KB</p>${location.protocol==='file:'||location.hostname==='appassets.androidplatform.net'?`<a href="${u}" download="avi-resized.jpg">Download photo</a>`:'<p>Press and hold the photo to save it.</p>'}`;URL.revokeObjectURL(im.src)};im.onerror=()=>toast('That file is not a photo');im.src=URL.createObjectURL(f)}});
+add('todo','✅','To-do list','Tools','Tasks saved on device',()=>{
+ let L=store.get('todo',[]);const paint=()=>{V.innerHTML=panel(`<div class="row"><input id="t" placeholder="New task" style="flex:1;margin:0"><button class="pri" id="a">Add</button></div>${L.map((t,i)=>`<div class="row" style="margin-top:10px"><input type="checkbox" data-c="${i}" ${t.d?'checked':''} aria-label="Done"><span style="flex:1;${t.d?'text-decoration:line-through;color:var(--mute)':''}">${esc(t.t)}</span><button data-x="${i}" aria-label="Delete">✕</button></div>`).join('')||'<p>No tasks yet. Add your first one.</p>'}`);
+  const save=()=>{store.set('todo',L);paint()};$('#a').onclick=()=>{const v=$('#t').value.trim();if(v){L.push({t:v});save()}};$('#t').onkeydown=e=>e.key==='Enter'&&$('#a').click();
+  V.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{L[c.dataset.c].d=c.checked;save()});V.querySelectorAll('[data-x]').forEach(c=>c.onclick=()=>{L.splice(c.dataset.x,1);save()})};paint()});
+add('notes','📒','Notes','Tools','Autosaved notepad',()=>{V.innerHTML=panel(`<textarea id="t" rows="12" placeholder="Write here"></textarea>`);$('#t').value=store.get('notes','');$('#t').oninput=e=>store.set('notes',e.target.value)});
+add('watch','⏱️','Stopwatch','Tools','Start, stop, reset',()=>{
+ V.innerHTML=panel(`<div class="out" id="o" style="font-size:44px">0.0 s</div><div class="row"><button class="pri" id="s">Start</button><button id="r">Reset</button></div>`);
+ let base=0,t0=0;const show=()=>$('#o').textContent=((base+(t0?Date.now()-t0:0))/1000).toFixed(1)+' s';every(show,100);
+ $('#s').onclick=()=>{if(t0){base+=Date.now()-t0;t0=0;$('#s').textContent='Start'}else{t0=Date.now();$('#s').textContent='Stop'}};$('#r').onclick=()=>{base=0;t0=0;$('#s').textContent='Start';show()}});
+
+/* Music */
+add('metro','🥁','Metronome','Music','Keep the beat',()=>{
+ V.innerHTML=panel(`<div class="out" id="v">90 BPM</div><input type="range" id="r" min="40" max="220" value="90" aria-label="Tempo"><button class="pri" id="s">Start</button>`);
+ let t=null;const stop=()=>{clearInterval(t);t=null};const start=()=>{stop();beep(1000,.06);t=setInterval(()=>beep(1000,.06),60000/$('#r').value);timers.push(t);$('#s').textContent='Stop'};
+ $('#s').onclick=()=>{if(t){stop();$('#s').textContent='Start'}else start()};$('#r').oninput=e=>{$('#v').textContent=e.target.value+' BPM';if(t)start()}});
+add('piano','🎹','Mini piano','Music','Tap to play',()=>{
+ const n=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B','C²'];
+ V.innerHTML=panel(`<div class="keys">${n.map((k,i)=>`<button data-n="${i}" style="height:80px;${k.includes('#')?'background:var(--bar);color:#fff':''}">${k}</button>`).join('')}</div>`);
+ V.querySelectorAll('[data-n]').forEach(b=>b.onpointerdown=()=>beep(261.63*2**(b.dataset.n/12),.8))});
+add('tap','👆','Tap tempo','Music','Find a song’s BPM',()=>{V.innerHTML=panel(`<button class="pri" id="t" style="width:100%;height:120px">Tap on the beat</button><div class="out" id="o">Tap at least twice</div>`);let a=[];$('#t').onpointerdown=()=>{const n=performance.now();if(a.length&&n-a.at(-1)>2500)a=[];a.push(n);a=a.slice(-8);if(a.length>1)$('#o').textContent=Math.round(60000*(a.length-1)/(a.at(-1)-a[0]))+' BPM'}});
+
+/* Games */
+add('ttt','❌','Tic-tac-toe','Games','You against the app',()=>{
+ let b,over;const W=['012','345','678','036','147','258','048','246'];
+ V.innerHTML=panel(`<div class="board" id="g" style="grid-template-columns:repeat(3,1fr)"></div><div class="out" id="o"></div><button id="n">New game</button>`);
+ const win=p=>W.some(l=>[...l].every(i=>b[i]===p)),find=p=>{for(let i=0;i<9;i++)if(!b[i]){b[i]=p;const w=win(p);b[i]='';if(w)return i}};
+ const paint=()=>{$('#g').innerHTML=b.map((v,i)=>`<button data-i="${i}">${v}</button>`).join('');$('#g').querySelectorAll('button').forEach(e=>e.onclick=()=>play(+e.dataset.i))};
+ const end=()=>{if(win('X'))$('#o').textContent='You win';else if(win('O'))$('#o').textContent='The app wins';else if(b.every(v=>v))$('#o').textContent='Draw';else return false;return over=true};
+ const play=i=>{if(over||b[i])return;b[i]='X';if(!end()){const f=b.map((v,i)=>v?null:i).filter(v=>v!==null);b[find('O')??find('X')??(b[4]?f[Math.random()*f.length|0]:4)]='O';end()}paint()};
+ $('#n').onclick=()=>{b=Array(9).fill('');over=false;$('#o').textContent='';paint()};$('#n').click()});
+add('mem','🧠','Memory match','Games','Find the pairs',()=>{
+ const e=['🌞','🌧️','❄️','🎵','🚀','🌙','🍉','🐯'];let d=[...e,...e].map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]),open=[],done=new Set,moves=0;
+ V.innerHTML=panel(`<div class="board" id="g" style="grid-template-columns:repeat(4,1fr)">${d.map((_,i)=>`<button data-i="${i}">?</button>`).join('')}</div><div class="out" id="o">0 moves</div><button id="n">New game</button>`);
+ $('#n').onclick=()=>go('mem');const B=V.querySelectorAll('#g button');
+ B.forEach((b,i)=>b.onclick=()=>{if(open.length>1||open.includes(i)||done.has(i))return;b.textContent=d[i];open.push(i);if(open.length<2)return;moves++;const[p,q]=open;
+  if(d[p]===d[q]){done.add(p);done.add(q);open=[];$('#o').textContent=done.size===16?`Solved in ${moves} moves`:moves+' moves'}else{$('#o').textContent=moves+' moves';timers.push(setTimeout(()=>{B[p].textContent=B[q].textContent='?';open=[]},700))}})});
+add('snake','🐍','Snake','Games','Swipe or use arrows',()=>{
+ V.innerHTML=panel(`<canvas id="c" width="300" height="300" style="background:#10142A;border-radius:10px;max-width:100%;touch-action:none"></canvas><div class="out" id="o"></div><div class="row"><button data-d="-1,0">←</button><button data-d="0,-1">↑</button><button data-d="0,1">↓</button><button data-d="1,0">→</button><button class="pri" id="n">New game</button></div>`);
+ const x=$('#c').getContext('2d');let s,dir,last,food,score,dead;
+ const spawn=()=>{do food=[Math.random()*20|0,Math.random()*20|0];while(s.some(p=>p+''===food+''))};
+ const turn=(a,b)=>{if(a!==-last[0]||b!==-last[1])dir=[a,b]};
+ const reset=()=>{s=[[9,10],[8,10]];dir=last=[1,0];score=0;dead=false;spawn()};
+ const step=()=>{if(!dead){last=dir;const h=[s[0][0]+dir[0],s[0][1]+dir[1]],eat=h+''===food+'';if(h.some(v=>v<0||v>19)||s.slice(0,eat?s.length:-1).some(p=>p+''===h+''))dead=true;else{s.unshift(h);if(eat){score++;spawn()}else s.pop()}}
+  x.clearRect(0,0,300,300);x.fillStyle='#F2A91B';x.fillRect(food[0]*15+2,food[1]*15+2,11,11);x.fillStyle='#3CC1C9';s.forEach(p=>x.fillRect(p[0]*15+1,p[1]*15+1,13,13));$('#o').textContent=(dead?'Game over. ':'')+'Score '+score};
+ reset();every(step,160);$('#n').onclick=reset;V.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>turn(...b.dataset.d.split(',').map(Number)));
+ keyHandler=e=>{const m={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();turn(...m)}};
+ let p;$('#c').onpointerdown=e=>p=[e.clientX,e.clientY];$('#c').onpointerup=e=>{if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];if(Math.abs(dx)+Math.abs(dy)>20)Math.abs(dx)>Math.abs(dy)?turn(Math.sign(dx),0):turn(0,Math.sign(dy))}});
+
+/* More */
+add('bot','🤖','Avi Bot','Main','Open tools by asking',()=>{
+ V.innerHTML=panel(`<div class="chat" id="l"><p>Hi! Ask me to open a tool, or type a sum like 25*4. I am a simple helper that works offline.</p></div><div class="row" style="margin-bottom:8px">${['Time','Weather','Joke','Games','Help'].map(q=>`<button data-q="${q}">${q}</button>`).join('')}</div><div class="row"><input id="t" placeholder="Try: open piano" style="flex:1;margin:0"><button class="pri" id="s">Send</button></div>`);
+ const say=(t,me)=>{const p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('#l').append(p);$('#l').scrollTop=1e6};
+ $('#s').onclick=()=>{const v=$('#t').value.trim();if(!v)return;$('#t').value='';say(v,true);const q=v.toLowerCase(),r=calc(q);
+  if(r!==null)return say('= '+r);const hit=Object.keys(P).find(i=>q.includes(P[i].name.toLowerCase())||q.split(/\s+/).includes(i));
+  if(hit){say('Opening '+P[hit].name);timers.push(setTimeout(()=>go(hit),500))}else if(/time|somoy/.test(q))say(new Date().toLocaleTimeString());else say('I don’t know that yet. Try a tool name, a sum, or "time".')};
+ $('#t').onkeydown=e=>e.key==='Enter'&&$('#s').click();V.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(q==='Joke'){say(q,true);say('Why did the computer go to the doctor? It caught a virus.')}else if(q==='Help'){say(q,true);say('Type a tool name, a sum, or "time". The ☰ menu lists everything.')}else{$('#t').value=q;$('#s').click()}})});
+add('updates','📺','YouTube & blog','Main','Follow Mr King Avi',()=>V.innerHTML='<h1>Mr King Avi</h1>'+panel(`<p>New videos and posts are on the channel and the blog.</p><h3>YouTube</h3><a href="https://www.youtube.com/@mrkingavi" target="_blank" rel="noopener" style="color:var(--teal)">@mrkingavi</a><h3>Blog</h3><a href="https://mrkingavi.blogspot.com" target="_blank" rel="noopener" style="color:var(--teal)">mrkingavi.blogspot.com</a>`));
+add('search','🔍','Search','Main','Find anything',()=>{V.innerHTML=`<input id="s" type="search" placeholder="Search tools and games" aria-label="Search"><div id="r"></div>`;const run=()=>{const q=$('#s').value.toLowerCase();const ids=Object.keys(P).filter(i=>i!=='search'&&(P[i].name+P[i].desc).toLowerCase().includes(q));$('#r').innerHTML=ids.length?tiles(ids):'<p>Nothing found. Try a shorter word.</p>'};$('#s').oninput=run;run();$('#s').focus()});
+add('settings','⚙️','Settings','Main','Name and theme',()=>{V.innerHTML='<h1>Settings</h1>'+panel(`<label>Your name<input id="n" maxlength="30"></label><button id="m">Switch light or dark</button> <button id="c">Clear saved data</button>`);$('#n').value=store.get('name','');$('#n').oninput=e=>store.set('name',e.target.value);$('#m').onclick=toggle;
+ $('#c').onclick=e=>{if(e.target.dataset.sure){['todo','notes','fav','name','weather'].forEach(k=>{try{localStorage.removeItem('aw_'+k)}catch(e){}});go('settings');toast('Cleared')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to clear'}}});
+add('about','ℹ️','About','Main','About this app',()=>V.innerHTML='<h1>About</h1>'+panel(`<p>Avi's World brings tools, music and games into one app. Made by Mr King Avi.</p>`));
+
+const trail=[];
+function go(id,back){
+ if(!P[id])id='home';if(!back&&trail.at(-1)!==id)trail.push(id);$('#lamp')?.remove();timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];keyHandler=null;V.oninput=null;V.onclick=null;
+ document.body.classList.remove('drawer');P[id].fn();
+ if(['Tools','Music','Games'].includes(P[id].group)){const f=store.get('fav',[]),on=f.includes(id);
+  V.insertAdjacentHTML('afterbegin',`<div class="row" style="margin-bottom:12px"><h1 style="margin:0;flex:1">${P[id].name}</h1><button id="fav">${on?'★ Favourite':'☆ Add to favourites'}</button></div>`);
+  $('#fav').onclick=e=>{let f=store.get('fav',[]);f=f.includes(id)?f.filter(i=>i!==id):[...f,id];store.set('fav',f);e.target.textContent=f.includes(id)?'★ Favourite':'☆ Add to favourites'}}
+ document.querySelectorAll('aside [data-go],nav.tabs [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+ scrollTo(0,0);
+}
+/* ---------- full site features ---------- */
+const CAT={calc:'Calculators',age:'Calculators',unit:'Converters',qr:'Everyday',pass:'Everyday',words:'Text',img:'Everyday',todo:'Everyday',notes:'Everyday',watch:'Time'};
+function tool(id,icon,name,cat,desc,fn){add(id,icon,name,'Tools',desc,fn);CAT[id]=cat}
+/* generic form tool. field: [label,default,type or option list] */
+function form(id,icon,name,cat,desc,fields,run,note){tool(id,icon,name,cat,desc,()=>{
+ V.innerHTML=panel(fields.map(([l,v,t],i)=>`<label>${l}${Array.isArray(t)?`<select id="f${i}">${t.map(o=>`<option>${o}</option>`).join('')}</select>`:t==='area'?`<textarea id="f${i}" rows="5">${esc(v)}</textarea>`:`<input id="f${i}" type="${t||'number'}" value="${esc(v)}">`}</label>`).join('')+`<div class="out" id="o" style="white-space:pre-wrap"></div><button id="cp">Copy result</button>${note?`<p><small>${note}</small></p>`:''}`);
+ let n=0;const go_=async()=>{const me=++n;let r;try{r=await run(...fields.map((_,i)=>$('#f'+i).value))}catch(e){r='Check your input'}if(me===n&&$('#o'))$('#o').textContent=r};
+ V.oninput=go_;go_();$('#cp').onclick=()=>copy($('#o').textContent)})}
+const num=(v,d=2)=>Number.isFinite(+v)?(+v).toLocaleString('en-IN',{maximumFractionDigits:d}):'Check your input';
+const need=(...a)=>{if(a.some(v=>v===''||!Number.isFinite(+v)))throw 1;return a.map(Number)};
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const tt='text';
+
+form('bmi','⚖️','BMI calculator','Calculators','Weight and height',[['Weight (kg)',60],['Height (cm)',170]],(w,h)=>{[w,h]=need(w,h);if(w<=0||h<=0)throw 1;return 'BMI '+(w/(h/100)**2).toFixed(1)},'BMI is a rough screening number for adults, not a diagnosis.');
+form('tip','🍽️','Tip and bill split','Calculators','Share a bill',[['Bill',1000],['Tip %',10],['People',2]],(b,t,p)=>{[b,t,p]=need(b,t,p);if(p<1)throw 1;return `Total ${num(b*(1+t/100))}\nEach pays ${num(b*(1+t/100)/p)}`});
+form('percent','％','Percentage','Calculators','Percent of and change',[['First number',20],['Second number',150]],(a,b)=>{[a,b]=need(a,b);return `${a}% of ${b} = ${num(a*b/100)}\n${a} is ${b?num(a/b*100):'—'}% of ${b}\nChange from ${a} to ${b}: ${a?num((b-a)/a*100):'—'}%`});
+form('emi','🏦','Loan / EMI','Calculators','Monthly instalment',[['Loan amount',100000],['Yearly interest %',12],['Months',12]],(p,r,n)=>{[p,r,n]=need(p,r,n);if(p<=0||n<1||r<0)throw 1;const i=r/1200,e=i?p*i*(1+i)**n/((1+i)**n-1):p/n;return `Monthly ${num(e)}\nTotal ${num(e*n)}\nInterest ${num(e*n-p)}`});
+form('discount','🏷️','Discount','Calculators','Price after discount',[['Price',1000],['Discount %',20]],(p,d)=>{[p,d]=need(p,d);return `Pay ${num(p*(1-d/100))}\nYou save ${num(p*d/100)}`});
+form('vat','🧾','VAT calculator','Calculators','Add or remove VAT',[['Amount',1000],['VAT %',15]],(a,v)=>{[a,v]=need(a,v);return `With VAT added ${num(a*(1+v/100))}\nPrice before VAT, if included ${num(a/(1+v/100))}`});
+form('interest','📈','Interest','Calculators','Simple and compound',[['Principal',10000],['Yearly %',8],['Years',3]],(p,r,y)=>{[p,r,y]=need(p,r,y);return `Simple total ${num(p+p*r*y/100)}\nCompound total (yearly) ${num(p*(1+r/100)**y)}`});
+form('average','📊','Average and total','Calculators','From a number list',[['Numbers, separated by spaces or commas','60 72 85',tt]],s=>{const a=s.split(/[\s,]+/).filter(Boolean).map(Number);if(!a.length||a.some(v=>!Number.isFinite(v)))throw 1;const t=a.reduce((x,y)=>x+y,0);return `Count ${a.length}\nTotal ${num(t)}\nAverage ${num(t/a.length)}\nHighest ${num(Math.max(...a))}\nLowest ${num(Math.min(...a))}`});
+form('gpa','🎓','CGPA calculator','Calculators','Grade points by credit',[['One course per line: grade point, credit','3.50 4\n3.00 4\n4.00 2','area']],s=>{let p=0,c=0;s.trim().split('\n').forEach(l=>{const[g,k]=need(...l.trim().split(/[\s,]+/).slice(0,2));if(g<0||g>4||!(k>0))throw 1;p+=g*k;c+=k});return 'CGPA '+(p/c).toFixed(2)});
+form('datediff','📆','Date difference','Time','Days between dates',[['From',today,'date'],['To',today,'date']],(a,b)=>{const d=Math.round((new Date(b)-new Date(a))/864e5);if(!Number.isFinite(d))throw 1;return `${Math.abs(d)} days\n${Math.floor(Math.abs(d)/7)} weeks and ${Math.abs(d)%7} days`});
+
+form('b64','🔐','Base64','Converters','Encode and decode',[['Action','',['Encode','Decode']],['Text','Avi','area']],(m,t)=>m==='Encode'?btoa(String.fromCharCode(...new TextEncoder().encode(t))):new TextDecoder().decode(Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0))));
+form('url','🔗','URL encoder','Converters','Encode and decode links',[['Action','',['Encode','Decode']],['Text','a b&c','area']],(m,t)=>m==='Encode'?encodeURIComponent(t):decodeURIComponent(t));
+form('json','🧩','JSON formatter','Converters','Tidy and check JSON',[['JSON','{"name":"Avi","tools":[1,2]}','area']],s=>JSON.stringify(JSON.parse(s),null,2));
+form('base','🔢','Number base','Converters','Binary, octal, hex',[['Number',255,tt],['Its base','',[10,2,8,16]]],(v,b)=>{v=v.trim().toLowerCase();const D='0123456789abcdef'.slice(0,+b);if(!v||[...v].some(c=>!D.includes(c)))throw 1;const n=[...v].reduce((a,c)=>a*BigInt(b)+BigInt(D.indexOf(c)),0n);return `Decimal ${n}\nBinary ${n.toString(2)}\nOctal ${n.toString(8)}\nHex ${n.toString(16).toUpperCase()}`});
+const M={a:'.-',b:'-...',c:'-.-.',d:'-..',e:'.',f:'..-.',g:'--.',h:'....',i:'..',j:'.---',k:'-.-',l:'.-..',m:'--',n:'-.',o:'---',p:'.--.',q:'--.-',r:'.-.',s:'...',t:'-',u:'..-',v:'...-',w:'.--',x:'-..-',y:'-.--',z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.'};
+form('morse','📡','Morse code','Converters','Text to Morse and back',[['Action','',['Text to Morse','Morse to text']],['Input','sos','area']],(m,t)=>m==='Text to Morse'?[...t.toLowerCase()].map(c=>c===' '?'/':M[c]||'').join(' ').trim():t.trim().split(/\s+/).map(c=>c==='/'?' ':Object.keys(M).find(k=>M[k]===c)||'?').join(''));
+form('binary','0️⃣','Binary text','Converters','Text to binary',[['Action','',['Text to binary','Binary to text']],['Input','Avi','area']],(m,t)=>m==='Text to binary'?[...new TextEncoder().encode(t)].map(b=>b.toString(2).padStart(8,'0')).join(' '):new TextDecoder().decode(Uint8Array.from(t.trim().split(/\s+/),b=>{if(!/^[01]{1,8}$/.test(b))throw 1;return parseInt(b,2)})));
+form('roman','🏛️','Roman numerals','Converters','Numbers to Roman',[['Number (1 to 3999)',2026]],v=>{let n=+v;if(!Number.isInteger(n)||n<1||n>3999)throw 1;return [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].reduce((s,[a,r])=>{while(n>=a){s+=r;n-=a}return s},'')});
+form('bnnum','🔡','Bangla digits','Converters','English ↔ Bangla numbers',[['Text with numbers','Roll 12345','area']],s=>s.replace(/[0-9০-৯]/g,c=>/\d/.test(c)?'০১২৩৪৫৬৭৮৯'[c]:'০১২৩৪৫৬৭৮৯'.indexOf(c)));
+const takaW=n=>{const o=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const two=x=>x<20?o[x]:t[x/10|0]+(x%10?' '+o[x%10]:'');let r=[];if(n>=1e7){r.push(takaW(Math.floor(n/1e7))+' Crore');n%=1e7}for(const[v,name]of[[1e5,'Lakh'],[1e3,'Thousand'],[100,'Hundred']]){if(n>=v){r.push(two(Math.floor(n/v))+' '+name);n%=v}}if(n)r.push(two(n));return r.join(' ')};
+form('taka','৳','Taka in words','Converters','For cheques and memos',[['Amount in whole taka',125000]],v=>{const n=+v;if(!Number.isInteger(n)||n<0||n>1e12)throw 1;return (takaW(n)||'Zero')+' Taka Only'});
+
+form('case','🔠','Text case','Text','Upper, lower, title',[['Text','hello world','area']],s=>`UPPER\n${s.toUpperCase()}\n\nlower\n${s.toLowerCase()}\n\nTitle\n${s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())}`);
+form('lines','🧹','Line cleaner','Text','Sort, dedupe, reverse',[['Action','',['Sort A to Z','Remove duplicates','Remove empty lines','Reverse order','Number the lines']],['Lines','banana\napple\nbanana','area']],(m,t)=>{const a=t.split('\n');return (m[0]==='S'?[...a].sort((x,y)=>x.localeCompare(y)):m==='Remove duplicates'?[...new Set(a)]:m==='Remove empty lines'?a.filter(x=>x.trim()):m[0]==='N'?a.map((x,i)=>i+1+'. '+x):[...a].reverse()).join('\n')});
+form('replace','🔁','Find and replace','Text','Change words in bulk',[['Text','I like tea. Tea is good.','area'],['Find','tea',tt],['Replace with','coffee',tt]],(s,f,r)=>f?s.split(f).join(r):s);
+form('reverse','↩️','Reverse text','Text','Backwards text',[['Text','Avi World','area']],s=>[...s].reverse().join(''));
+form('lorem','📄','Dummy text','Text','Placeholder paragraphs',[['Paragraphs (1 to 10)',2]],n=>Array(Math.min(10,Math.max(1,+n|0))).fill('Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.').join('\n\n'));
+form('hash','#️⃣','SHA-256 hash','Text','Fingerprint of text',[['Text','Avi','area']],async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join(''));
+
+tool('clock','🕒','Live clock','Time','Dhaka and world time',()=>{V.innerHTML=panel('<div id="o"></div>');const t=()=>$('#o').innerHTML=[['Your time',undefined],['Dhaka','Asia/Dhaka'],['London','Europe/London'],['New York','America/New_York'],['Tokyo','Asia/Tokyo'],['Dubai','Asia/Dubai']].map(([n,z])=>`<p>${n}<span class="out" style="display:block">${new Date().toLocaleTimeString('en-US',{timeZone:z})}</span></p>`).join('');t();every(t,1000)});
+function countdown(secs,done){let left=secs,end=0;const show=()=>{if(end){left=Math.max(0,Math.round((end-Date.now())/1000));if(!left){end=0;beep(880,1);done()}}$('#o').textContent=String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0')};every(show,250);return{start(){beep(1,.01);if(left)end=Date.now()+left*1000},pause(){show();end=0},set(s){end=0;left=s;show()},show}}
+tool('timer','⏳','Countdown timer','Time','Beeps when done',()=>{V.innerHTML=panel(`<label>Minutes<input type="number" id="m" value="5" min="1" max="600"></label><div class="out" id="o" style="font-size:48px"></div><div class="row"><button class="pri" id="s">Start</button><button id="p">Pause</button><button id="r">Reset</button></div>`);const m=()=>Math.max(1,+$('#m').value||1)*60,c=countdown(300,()=>toast('Time is up'));c.show();$('#m').oninput=()=>c.set(m());$('#s').onclick=()=>c.start();$('#p').onclick=()=>c.pause();$('#r').onclick=()=>c.set(m())});
+tool('pomo','🍅','Pomodoro','Time','25 minutes focus, 5 rest',()=>{V.innerHTML=panel(`<h3 id="k" style="margin-top:0">Focus</h3><div class="out" id="o" style="font-size:48px"></div><div class="row"><button class="pri" id="s">Start</button><button id="p">Pause</button><button id="n">Next round</button></div>`);let rest=false;const c=countdown(1500,()=>toast(rest?'Break over':'Focus done'));c.show();$('#s').onclick=()=>c.start();$('#p').onclick=()=>c.pause();$('#n').onclick=()=>{rest=!rest;$('#k').textContent=rest?'Break':'Focus';c.set(rest?300:1500)}});
+
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+tool('random','🎲','Random number','Everyday','Pick in a range',()=>{V.innerHTML=panel(`<label>From<input type="number" id="a" value="1"></label><label>To<input type="number" id="b" value="100"></label><button class="pri" id="s">Pick a number</button><div class="out" id="o"></div>`);$('#s').onclick=()=>{const a=Math.ceil(+$('#a').value),b=Math.floor(+$('#b').value);$('#o').textContent=a<=b?rnd(a,b):'"From" must not be bigger than "To"'}});
+tool('coin','🪙','Coin and dice','Everyday','Toss or roll',()=>{V.innerHTML=panel(`<div class="row"><button class="pri" id="c">Toss coin</button><button class="pri" id="d">Roll dice</button></div><div class="out" id="o" style="font-size:60px"></div>`);$('#c').onclick=()=>$('#o').textContent=rnd(0,1)?'Heads':'Tails';$('#d').onclick=()=>$('#o').textContent='⚀⚁⚂⚃⚄⚅'[rnd(0,5)]});
+tool('spin','🎡','Name picker','Everyday','Pick from your list',()=>{V.innerHTML=panel(`<label>One name per line<textarea id="t" rows="6"></textarea></label><button class="pri" id="s">Pick one</button><div class="out" id="o"></div>`);$('#s').onclick=()=>{const a=$('#t').value.split('\n').filter(x=>x.trim());$('#o').textContent=a.length?a[rnd(0,a.length-1)]:'Add some names first'}});
+tool('color','🎨','Color picker','Design','HEX, RGB values',()=>{V.innerHTML=panel(`<input type="color" id="c" value="#ff00ff" style="height:90px"><div class="out" id="o"></div><button id="cp">Copy HEX</button>`);const s=()=>{const h=$('#c').value;$('#o').textContent=`${h.toUpperCase()}  rgb(${[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ')})`};$('#c').oninput=s;s();$('#cp').onclick=()=>copy($('#c').value)});
+tool('palette','🖌️','Palette generator','Design','Five matching colours',()=>{V.innerHTML=panel(`<button class="pri" id="s">New palette</button><div id="o" style="margin-top:10px"></div>`);$('#s').onclick=()=>{const h=rnd(0,359);$('#o').innerHTML=[0,30,60,180,210].map((d,i)=>{const H=(h+d)%360,L=30+i*11,f=n=>{const k=(n+H/30)%12,a=.65*Math.min(L,100-L)/100;return Math.round(255*(L/100-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')},x='#'+f(0)+f(8)+f(4);return `<button data-h="${x}" style="display:block;width:100%;margin:4px 0;height:52px;background:${x};color:${L>55?'#000':'#fff'}">${x}</button>`}).join('');V.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>copy(b.dataset.h))};$('#s').click()});
+tool('gradient','🌈','Gradient maker','Design','CSS gradient code',()=>{V.innerHTML=panel(`<div class="row"><input type="color" id="a" value="#ff00ff"><input type="color" id="b" value="#00e5ff"></div><input type="range" id="d" min="0" max="360" value="135" aria-label="Angle"><div id="p" style="height:120px;border-radius:10px"></div><p id="o" class="out" style="font-size:15px"></p><button id="cp">Copy CSS</button>`);const s=()=>{const g=`linear-gradient(${$('#d').value}deg, ${$('#a').value}, ${$('#b').value})`;$('#p').style.background=g;$('#o').textContent='background: '+g+';'};V.oninput=s;s();$('#cp').onclick=()=>copy($('#o').textContent)});
+tool('tts','🔊','Text to speech','Everyday','English, Bengali, Hindi',()=>{V.innerHTML=panel(`<textarea id="t" rows="4">Welcome to Avi's World</textarea><select id="l" aria-label="Language"><option value="en-US">English</option><option value="bn-BD">Bengali</option><option value="hi-IN">Hindi</option></select><button class="pri" id="s">Speak</button> <button id="x">Stop</button><p><small>Voices depend on your phone.</small></p>`);$('#s').onclick=()=>{if(!window.speechSynthesis)return toast('Speech is not available here');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('#t').value);u.lang=$('#l').value;speechSynthesis.speak(u)};$('#x').onclick=()=>window.speechSynthesis&&speechSynthesis.cancel()});
+Object.assign(P.unit,{desc:'Length, weight, temperature, land'});
+P.unit.fn=()=>{const U={Length:{Metre:1,Kilometre:1000,Centimetre:.01,Foot:.3048,Inch:.0254,Mile:1609.344},Weight:{Kilogram:1,Gram:.001,Pound:.45359237,Seer:.93310,Maund:37.3242},Temperature:{Celsius:0,Fahrenheit:0,Kelvin:0},Land:{'Square foot':1,Decimal:435.6,Katha:720,Bigha:14400,Acre:43560},Speed:{'km/h':1,'m/s':3.6,mph:1.609344},Volume:{Litre:1,Millilitre:.001,'US gallon':3.785411784},Data:{KB:1,MB:1024,GB:1048576,TB:1073741824}};
+ V.innerHTML=panel(`<select id="k" aria-label="Kind">${Object.keys(U).map(k=>`<option>${k}</option>`).join('')}</select><input type="number" id="n" value="1" aria-label="Value"><select id="a" aria-label="From"></select><select id="b" aria-label="To"></select><div class="out" id="o"></div><small>Katha and bigha differ by region. This uses 720 and 14,400 sq ft.</small>`);
+ const run=()=>{const k=$('#k').value,a=$('#a').value,b=$('#b').value,v=+$('#n').value;let r;if(k==='Temperature'){const c=a==='Celsius'?v:a==='Kelvin'?v-273.15:(v-32)*5/9;r=b==='Celsius'?c:b==='Kelvin'?c+273.15:c*9/5+32}else r=v*U[k][a]/U[k][b];$('#o').textContent=+r.toPrecision(8)+' '+b};
+ const fill=()=>{const o=Object.keys(U[$('#k').value]).map(k=>`<option>${k}</option>`).join('');$('#a').innerHTML=o;$('#b').innerHTML=o;$('#b').selectedIndex=1;run()};fill();V.oninput=e=>e.target.id==='k'?fill():run()};
+
+/* ---------- extra tools ---------- */
+const ints=s=>s.split(/[\s,]+/).filter(Boolean).map(Number);
+form('zakat','🕌','Zakat calculator','Calculators','2.5% above nisab',[['Total zakatable wealth',0],['Debts due',0],['Current nisab value',0]],(w,d,n)=>{[w,d,n]=need(w,d,n);if(n<=0)return 'Enter the current nisab value';const x=w-d;return x>=n?'Zakat '+num(x*.025):'Below nisab'});
+form('power','💡','Electricity cost','Calculators','Units and cost',[['Watts',100],['Hours per day',5],['Days',30],['Price per unit',8]],(w,h,d,p)=>{[w,h,d,p]=need(w,h,d,p);const u=w*h*d/1000;return `${num(u)} units\nCost ${num(u*p)}`},'Slab rates, demand charge and VAT are not included.');
+form('fuel','⛽','Fuel cost','Calculators','Trip fuel and money',[['Distance (km)',100],['km per litre',40],['Price per litre',120]],(d,m,p)=>{[d,m,p]=need(d,m,p);if(m<=0)throw 1;return `${num(d/m)} litres\nCost ${num(d/m*p)}`});
+form('marks','💯','Marks percentage','Calculators','Marks to percent',[['Marks got',420],['Total marks',500]],(a,b)=>{[a,b]=need(a,b);if(b<=0)throw 1;return num(a/b*100)+'%'});
+form('profit','💹','Profit and loss','Calculators','For shop owners',[['Buying price',80],['Selling price',100],['Quantity',10]],(a,b,q)=>{[a,b,q]=need(a,b,q);const d=(b-a)*q;return `${d<0?'Loss':'Profit'} ${num(Math.abs(d))}\n${a?num(Math.abs(b-a)/a*100)+'% of cost':''}`});
+form('area','📐','Area calculator','Calculators','Common shapes',[['Shape','',['Rectangle','Triangle','Circle']],['Length, base or radius',10],['Width or height',5]],(s,a,b)=>{[a,b]=need(a,b);return 'Area '+num(s==='Rectangle'?a*b:s==='Triangle'?a*b/2:Math.PI*a*a,4)});
+form('gcd','➗','GCD and LCM','Calculators','For whole numbers',[['Numbers','12 18 24',tt]],s=>{const a=ints(s);if(a.length<2||a.some(v=>!Number.isInteger(v)||v<1||v>1e9))throw 1;const g=(x,y)=>y?g(y,x%y):x;const l=a.reduce((x,y)=>x/g(x,y)*y);return `GCD ${a.reduce(g)}\nLCM ${Number.isSafeInteger(l)?l:'too large'}`});
+form('prime','🔎','Prime checker','Calculators','Factors of a number',[['Number',97]],v=>{let n=+v;if(!Number.isInteger(n)||n<2||n>1e12)throw 1;const f=[];for(let d=2;d*d<=n;d++)while(n%d===0){f.push(d);n/=d}if(n>1)f.push(n);return f.length===1?'Prime number':'Not prime\nFactors '+f.join(' × ')});
+form('fact','❗','Factorial','Calculators','n!',[['n (0 to 500)',10]],v=>{const n=+v;if(!Number.isInteger(n)||n<0||n>500)throw 1;let r=1n;for(let i=2n;i<=BigInt(n);i++)r*=i;return String(r)});
+form('quad','📉','Quadratic solver','Calculators','ax² + bx + c = 0',[['a',1],['b',-5],['c',6]],(a,b,c)=>{[a,b,c]=need(a,b,c);if(!a)return 'a cannot be 0';const d=b*b-4*a*c,r=-b/(2*a),i=Math.sqrt(Math.abs(d))/(2*Math.abs(a));return d<0?`x = ${num(r,4)} ± ${num(i,4)}i`:`x = ${num(r+i,4)} or ${num(r-i,4)}`});
+form('leap','🗓️','Day finder','Time','Weekday and leap year',[['Date',today,'date']],v=>{const d=new Date(v+'T12:00');if(isNaN(d))throw 1;const y=d.getFullYear();return `${d.toLocaleDateString('en-GB',{weekday:'long'})}\n${y} is ${(y%4===0&&y%100)||y%400===0?'':'not '}a leap year`});
+form('event','🎉','Days until','Time','Count down to a date',[['Event name','Exam',tt],['Date',today,'date']],(n,v)=>{const d=Math.round((new Date(v)-new Date(today))/864e5);if(!Number.isFinite(d))throw 1;return d>0?`${d} days until ${n}`:d===0?`${n} is today`:`${n} was ${-d} days ago`});
+form('freq','🔤','Letter frequency','Text','Count each letter',[['Text','Avi World','area']],s=>Object.entries([...s.toLowerCase().replace(/\s/g,'')].reduce((a,c)=>(a[c]=(a[c]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).map(([c,n])=>c+'  '+n).join('\n'));
+form('slug','🪧','Slug maker','Text','Clean link text',[['Title','My first blog post',tt]],s=>s.toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}]+/gu,'-').replace(/^-|-$/g,''));
+form('fancy','✨','Stylish text','Text','For names and bios',[['English text','Mr King Avi',tt]],s=>[[0x1D400,0x1D41A,0x1D7CE],[0x1D5D4,0x1D5EE,0x1D7EC],[0x1D670,0x1D68A,0x1D7F6]].map(([U,L,D])=>[...s].map(c=>/[A-Z]/.test(c)?String.fromCodePoint(U+c.charCodeAt(0)-65):/[a-z]/.test(c)?String.fromCodePoint(L+c.charCodeAt(0)-97):/\d/.test(c)?String.fromCodePoint(D+ +c):c).join('')).join('\n'));
+form('strength','🛡️','Password strength','Everyday','Rough strength check',[['Password (not saved)','','password']],p=>{if(!p)return 'Type a password';const n=(/[a-z]/.test(p)?26:0)+(/[A-Z]/.test(p)?26:0)+(/\d/.test(p)?10:0)+(/[^a-zA-Z\d]/.test(p)?32:0),b=p.length*Math.log2(n);return b<50?'Weak':b<75?'Medium':'Strong'},'This checks length and character types only.');
+tool('uuid','🆔','UUID maker','Converters','Unique IDs',()=>{V.innerHTML=panel('<button class="pri" id="s">New ID</button> <button id="cp">Copy</button><div class="out" id="o" style="font-size:16px"></div>');$('#s').onclick=()=>$('#o').textContent=crypto.randomUUID();$('#cp').onclick=()=>copy($('#o').textContent);$('#s').click()});
+tool('tally','🔘','Tally counter','Everyday','Tap to count',()=>{let n=store.get('tally',0);V.innerHTML=panel('<div class="out" id="o" style="font-size:64px;text-align:center"></div><button class="pri" id="p" style="width:100%;height:110px">Count</button><div class="row" style="margin-top:8px"><button id="m">Minus 1</button><button id="r">Reset</button></div>');const s=()=>{$('#o').textContent=n;store.set('tally',n)};s();$('#p').onclick=()=>{n++;s()};$('#m').onclick=()=>{n=Math.max(0,n-1);s()};$('#r').onclick=()=>{n=0;s()}});
+tool('money','💰','Expense tracker','Everyday','Income and spending',()=>{const paint=()=>{const L=store.get('money',[]),t=L.reduce((a,x)=>a+x.v,0);V.innerHTML=panel(`<div class="out">Balance ${num(t)}</div><input id="t" placeholder="What for" aria-label="What for"><input id="a" type="number" placeholder="Amount" aria-label="Amount"><div class="row"><button class="pri" id="in">Add income</button><button id="ex">Add expense</button></div>${L.map((x,i)=>`<div class="row" style="margin-top:8px"><span style="flex:1">${esc(x.t)}</span><b>${num(x.v)}</b><button data-x="${i}" aria-label="Delete">✕</button></div>`).join('')}`);
+ const add_=s=>{const v=+$('#a').value,n=$('#t').value.trim();if(!n||!(v>0))return toast('Enter a name and amount');store.set('money',[{t:n,v:v*s},...L]);paint()};$('#in').onclick=()=>add_(1);$('#ex').onclick=()=>add_(-1);V.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{L.splice(b.dataset.x,1);store.set('money',L);paint()})};paint()});
+tool('light','🔦','Screen light','Everyday','Full colour screen',()=>{V.innerHTML=panel('<input type="color" id="c" value="#ffffff" aria-label="Colour" style="height:60px"><button class="pri" id="s">Turn on</button><p><small>Tap the screen to turn it off.</small></p>');$('#s').onclick=()=>{const d=document.createElement('div');d.id='lamp';d.style.cssText=`position:fixed;inset:0;z-index:60;background:${$('#c').value}`;d.onclick=()=>d.remove();document.body.append(d)}});
+tool('breath','🧘','Breathing timer','Everyday','4 second rhythm',()=>{V.innerHTML=panel('<div class="out" id="o" style="text-align:center;font-size:32px;padding:30px">Breathe in</div>');let i=0;every(()=>{i=(i+1)%16;$('#o').textContent=['Breathe in','Hold','Breathe out','Hold'][i/4|0]+' '+(i%4+1)},1000)});
+
+/* ---------- games ---------- */
+const game=(id,icon,name,desc,fn)=>add(id,icon,name,'Games',desc,fn);
+const best=(k,v,low)=>{const b=store.get('best_'+k,null);if(v!==undefined&&(b===null||(low?v<b:v>b))){store.set('best_'+k,v);return v}return b};
+const board=(h=360)=>{V.innerHTML=panel(`<canvas id="c" width="300" height="${h}" style="background:#0b0b1a;border:1px solid var(--line);border-radius:10px;max-width:100%;touch-action:none;display:block"></canvas><div class="out" id="o"></div><button class="pri" id="n">New game</button>`);return $('#c').getContext('2d')};
+game('whack','🔨','Whack-a-mole','30 second challenge',()=>{V.innerHTML=panel(`<div class="board" id="g" style="grid-template-columns:repeat(3,1fr)">${'<button></button>'.repeat(9)}</div><div class="out" id="o">Press start</div><button class="pri" id="n">Start</button>`);const B=[...V.querySelectorAll('#g button')];let s=0,t=0,m=-1,hop;
+ B.forEach((b,i)=>b.onpointerdown=()=>{if(t>0&&i===m){s++;b.textContent='💥';m=-1}});
+ every(()=>{if(t<=0)return;B.forEach(b=>b.textContent='');m=rnd(0,8);B[m].textContent='🐹'},800);
+ every(()=>{if(t<=0)return;t--;$('#o').textContent=t?`Score ${s}, ${t}s left`:`Time! Score ${s}, best ${best('whack',s)}`;if(!t)B.forEach(b=>b.textContent='')},1000);
+ $('#n').onclick=()=>{s=0;t=30;$('#o').textContent='Score 0, 30s left'}});
+game('pong','🏓','Pong','Drag to move',()=>{const x=board();let p,b,a,s,c,over;const reset=()=>{p=a=120;b={x:150,y:180,dx:3,dy:-4};s=0;c=0;over=false};reset();
+ const mv=e=>{const r=$('#c').getBoundingClientRect();p=Math.max(0,Math.min(240,(e.clientX-r.left)*300/r.width-30))};$('#c').onpointermove=$('#c').onpointerdown=mv;keyHandler=e=>{if(e.key==='ArrowLeft')p=Math.max(0,p-25);if(e.key==='ArrowRight')p=Math.min(240,p+25)};
+ every(()=>{if(!over){b.x+=b.dx;b.y+=b.dy;if(b.x<6||b.x>294)b.dx*=-1;a+=Math.max(-2.6,Math.min(2.6,b.x-30-a));
+  if(b.y<20&&b.dy<0){if(b.x>a-4&&b.x<a+64)b.dy*=-1;else if(b.y<0){c++;b={x:150,y:180,dx:3,dy:4}}}
+  if(b.y>340&&b.dy>0){if(b.x>p-4&&b.x<p+64){b.dy=-Math.min(9,b.dy*1.05);b.dx=(b.x-p-30)/7;s++}else if(b.y>360)over=true}}
+  x.clearRect(0,0,300,360);x.fillStyle='#00e5ff';x.fillRect(p,346,60,9);x.fillStyle='#ff00ff';x.fillRect(a,5,60,9);x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y,6,0,7);x.fill();$('#o').textContent=(over?'Game over. ':'')+`Hits ${s}, points ${c}`},20);$('#n').onclick=reset});
+game('flappy','🐤','Flappy bird','Tap to fly',()=>{const x=board();let y,v,pipes,s,on,over,f;const reset=()=>{y=180;v=0;pipes=[];s=0;f=0;on=over=false};reset();const flap=()=>{if(!over){on=true;v=-5}};$('#c').onpointerdown=flap;keyHandler=e=>{if(e.code==='Space'){e.preventDefault();flap()}};
+ every(()=>{if(on&&!over){v+=.3;y+=v;if(f++%80===0)pipes.push({x:300,t:rnd(40,200)});pipes.forEach(p=>{p.x-=2.2;if(!p.d&&p.x+40<60){p.d=1;s++}if(p.x<72&&p.x+40>48&&(y-10<p.t||y+10>p.t+120))over=true});pipes=pipes.filter(p=>p.x>-40);if(y>350||y<0)over=true}
+  x.clearRect(0,0,300,360);x.fillStyle='#22d3a0';pipes.forEach(p=>{x.fillRect(p.x,0,40,p.t);x.fillRect(p.x,p.t+120,40,360)});x.fillStyle='#ffd23f';x.beginPath();x.arc(60,y,11,0,7);x.fill();$('#o').textContent=over?`Game over. Score ${s}, best ${best('flappy',s)}`:on?'Score '+s:'Tap the game to start'},20);$('#n').onclick=reset});
+game('g2048','🔢','2048','Swipe to merge',()=>{V.innerHTML=panel(`<div class="board" id="g" style="grid-template-columns:repeat(4,1fr)"></div><div class="out" id="o"></div><div class="row"><button data-d="0">←</button><button data-d="1">↑</button><button data-d="2">→</button><button data-d="3">↓</button><button class="pri" id="n">New game</button></div>`);let g,s;
+ const spawn=()=>{const e=g.map((v,i)=>v?-1:i).filter(i=>i>=0);if(e.length)g[e[rnd(0,e.length-1)]]=Math.random()<.9?2:4};
+ const idx=(d,r,i)=>d===0?r*4+i:d===2?r*4+3-i:d===1?i*4+r:(3-i)*4+r;
+ const can=()=>g.some((v,i)=>!v||(i%4<3&&g[i+1]===v)||g[i+4]===v);
+ const paint=()=>{$('#g').innerHTML=g.map(v=>`<button tabindex="-1" style="${v?`background:hsl(${300-Math.log2(v)*24} 75% 40%);color:#fff`:''}">${v||''}</button>`).join('');$('#o').textContent=(can()?'':'Game over. ')+'Score '+s};
+ const move=d=>{let ch=false;for(let r=0;r<4;r++){const a=[0,1,2,3].map(i=>g[idx(d,r,i)]).filter(v=>v),o=[];for(let i=0;i<a.length;i++){if(a[i]===a[i+1]){o.push(a[i]*2);s+=a[i]*2;i++}else o.push(a[i])}for(let i=0;i<4;i++){const k=idx(d,r,i),v=o[i]||0;if(g[k]!==v){g[k]=v;ch=true}}}if(ch){spawn();paint()}};
+ $('#n').onclick=()=>{g=Array(16).fill(0);s=0;spawn();spawn();paint()};$('#n').click();V.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>move(+b.dataset.d));
+ keyHandler=e=>{const d=['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].indexOf(e.key);if(d>=0){e.preventDefault();move(d)}};
+ let p;$('#g').onpointerdown=e=>{p=[e.clientX,e.clientY]};$('#g').onpointerup=e=>{if(!p)return;const x=e.clientX-p[0],y=e.clientY-p[1];if(Math.abs(x)+Math.abs(y)>24)move(Math.abs(x)>Math.abs(y)?(x<0?0:2):(y<0?1:3))}});
+game('rps','✊','Rock paper scissors','Beat the app',()=>{V.innerHTML=panel(`<div class="row">${['✊','✋','✌️'].map((e,i)=>`<button data-i="${i}" style="font-size:40px;flex:1;height:90px">${e}</button>`).join('')}</div><div class="out" id="o">Choose one</div>`);let w=0,l=0;V.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const me=+b.dataset.i,a=rnd(0,2),r=(me-a+3)%3;if(r===1)w++;if(r===2)l++;$('#o').textContent=`App chose ${['✊','✋','✌️'][a]}. ${['Draw','You win','You lose'][r]}. ${w} : ${l}`})});
+game('guess','❓','Number guess','1 to 100',()=>{V.innerHTML=panel(`<input type="number" id="i" placeholder="Your guess" aria-label="Your guess"><button class="pri" id="s">Guess</button> <button id="n">New number</button><div class="out" id="o">I picked a number from 1 to 100</div>`);let t,c;$('#n').onclick=()=>{t=rnd(1,100);c=0;$('#i').value='';$('#o').textContent='I picked a number from 1 to 100'};$('#n').click();$('#s').onclick=()=>{const g=+$('#i').value;if(!g)return;c++;$('#o').textContent=g===t?`Correct in ${c} tries`:g<t?'Go higher':'Go lower'};$('#i').onkeydown=e=>e.key==='Enter'&&$('#s').click()});
+game('react','⚡','Reaction time','Tap on green',()=>{V.innerHTML=panel(`<button id="b" style="width:100%;height:220px;font-size:22px">Tap to start</button><div class="out" id="o"></div>`);let st=0,t0=0,h;const b=$('#b');b.onpointerdown=()=>{if(st===0){st=1;b.textContent='Wait for green';b.style.background='#a1163a';b.style.color='#fff';h=setTimeout(()=>{st=2;t0=performance.now();b.style.background='#0a7a4b';b.textContent='Tap now'},rnd(1000,3500));timers.push(h)}else{clearTimeout(h);if(st===2){const ms=Math.round(performance.now()-t0);$('#o').textContent=`${ms} ms, best ${best('react',ms,true)} ms`}else $('#o').textContent='Too soon';st=0;b.style.background='';b.style.color='';b.textContent='Tap to try again'}}});
+game('typing','⌨️','Typing speed','Words per minute',()=>{const S=['The quick brown fox jumps over the lazy dog near the quiet river bank.','Practice a little every day and your typing will become fast and accurate.','Good design is simple, clear and useful for the people who use it.'],s=S[rnd(0,2)];V.innerHTML=panel(`<p style="user-select:none">${s}</p><textarea id="t" rows="4" placeholder="Type the sentence here" autocomplete="off" spellcheck="false"></textarea><div class="out" id="o"></div><button id="n">New sentence</button>`);let t0=0,done=false;$('#t').oninput=()=>{const v=$('#t').value;if(done)return;t0=t0||Date.now();const ok=[...v].filter((c,i)=>c===s[i]).length,m=(Date.now()-t0)/60000;$('#o').textContent=`Accuracy ${v.length?Math.round(ok/v.length*100):100}%`;if(v===s){done=true;$('#o').textContent=`Done. ${Math.round(s.length/5/Math.max(m,1/600))} words per minute`}};$('#n').onclick=()=>go('typing')});
+
+/* ---------- site sections ---------- */
+const page=(id,icon,name,desc,fn)=>add(id,icon,name,'Main',desc,fn);
+const Q=['Small steps every day add up.','Done is better than perfect.','Learn something new today.','Stay curious and keep building.','Practice makes progress.','Start where you are.'];
+page('quote','💬','Quote','A quote to keep going',()=>{V.innerHTML='<h1>Quote of the moment</h1>'+panel(`<div class="out" id="o"></div><button class="pri" id="n">New quote</button> <button id="cp">Copy</button>`);$('#n').onclick=()=>$('#o').textContent=Q[rnd(0,Q.length-1)];$('#n').click();$('#cp').onclick=()=>copy($('#o').textContent)});
+const link_=(u,t)=>`<a href="${u}" target="_blank" rel="noopener" style="color:var(--teal)">${t}</a>`;
+page('videos','▶️','Videos','Tutorials on YouTube',()=>V.innerHTML='<h1>Videos</h1>'+panel(['Blogger Theme Editing','HTML Magic Tricks','Neon Website Design','JavaScript Hacks','CSS Animation Tutorial','React JS Basics'].map(t=>`<p style="margin:10px 0">▶️ ${link_('https://youtube.com/@mrkingavi',t)}</p>`).join('')));
+page('gallery','🖼️','Gallery','View your photos',()=>{V.innerHTML='<h1>Gallery</h1>'+panel(`<input type="file" id="f" accept="image/*" multiple><div id="g" class="grid"></div><p><small>Photos stay on your device and clear when you leave this page.</small></p>`);$('#f').onchange=e=>{[...e.target.files].forEach(f=>{const i=new Image;i.src=URL.createObjectURL(f);i.alt=f.name;i.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px';$('#g').append(i)})}});
+page('skills','🛠️','Skills and services','What Mr King Avi does',()=>V.innerHTML='<h1>Skills</h1>'+panel(['Blogger theme customization','Web design (HTML and CSS)','JavaScript','Game development','Tech content and YouTube'].map(s=>`<p>✔️ ${s}</p>`).join('')+'<h3>Services</h3><p>Blogger theme customization, web design, game development and tech content.</p>'));
+page('weather','⛅','Weather','Forecast for your city',()=>{V.innerHTML='<h1>Weather</h1>'+panel(`<input id="c" aria-label="City"><button class="pri" id="s">Show forecast</button><div id="o" style="margin-top:10px"></div>`);$('#c').value=store.get('city','Chattogram');$('#s').onclick=async()=>{const o=$('#o');o.textContent='Loading';try{const g=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent($('#c').value))).json();if(!g.results){o.textContent='City not found. Check the spelling.';return}const p=g.results[0],w=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`)).json();store.set('city',$('#c').value);o.innerHTML=w.daily.time.map((t,i)=>`<p><b>${t}</b> ${w.daily.temperature_2m_min[i]}° to ${w.daily.temperature_2m_max[i]}°C, rain ${w.daily.precipitation_probability_max[i]??0}%</p>`).join('')}catch(e){o.textContent='Could not load the forecast here. It needs internet and works in the downloaded file.'}}});
+page('faq','❔','FAQ','Common questions',()=>V.innerHTML='<h1>FAQ</h1>'+[['What is Avi’s World?','An app with the tools, games and pages of Mr King Avi.'],['Are the tools free?','Yes.'],['Where is my data kept?','Notes, tasks and settings stay in your own browser.'],['Does it work offline?','Most tools do. Weather, QR and outside links need internet.'],['How do I contact Mr King Avi?','Use the Contact page.']].map(([q,a])=>`<details class="panel" style="margin-bottom:8px"><summary><b>${q}</b></summary><p>${a}</p></details>`).join(''));
+page('contact','✉️','Contact','Reach Mr King Avi',()=>V.innerHTML='<h1>Contact</h1>'+panel(`<p>Send your message through the form on the blog, or find the channel on YouTube.</p><p>${link_('https://mrkingavi.blogspot.com/#contact','Open the contact form')}</p><p>${link_('https://youtube.com/@mrkingavi','@mrkingavi on YouTube')}</p>`));
+
+/* ambient sound, made in the app */
+let amb=null;
+function ambient(kind){if(amb){amb.stop();amb=null}if(kind==='off')return;audio=audio||new AudioContext();audio.resume();const out=audio.createGain();out.connect(audio.destination);let src=null,h=null;
+ if(kind==='birds'){h=setInterval(()=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.setValueAtTime(rnd(2200,3200),t);o.frequency.exponentialRampToValueAtTime(rnd(3400,4600),t+.12);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(out);o.start(t);o.stop(t+.16)},600)}
+ else{const n=audio.sampleRate*3,buf=audio.createBuffer(1,n,audio.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=kind==='rain'?w*.12:l*3*Math.max(0,Math.sin(i/n*Math.PI))}src=audio.createBufferSource();src.buffer=buf;src.loop=true;src.connect(out);src.start()}
+ amb={stop(){clearInterval(h);src&&src.stop();out.disconnect()}}}
+add('ambient','🌧️','Ambient sounds','Music','Rain, birds, thunder',()=>{V.innerHTML=panel(`<div class="row">${['rain','birds','thunder','off'].map(k=>`<button data-a="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div><p><small>Keeps playing while you use other pages.</small></p>`);V.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>ambient(b.dataset.a))});
+
+/* frog on home */
+const home0=P.home.fn;
+P.home.fn=()=>{home0();V.insertAdjacentHTML('beforeend',`<h3>Explore</h3>${tiles(['quote','videos','weather','gallery','skills','contact'])}<p style="text-align:center;margin-top:20px"><button id="frog" aria-label="Tap the frog" style="font-size:44px">🐸</button></p>`);
+ V.querySelector('.grid').insertAdjacentHTML('beforebegin','');$('#frog').onclick=e=>{e.currentTarget.textContent='🐸👅';const b=e.currentTarget;timers.push(setTimeout(()=>b.textContent='🐸',500));beep(220,.15)}};
+P.tools.fn=()=>{const cats=[...new Set(group('Tools').map(i=>CAT[i]))];V.innerHTML=`<h1>${group('Tools').length} tools</h1>`+cats.map(c=>`<h3>${c}</h3>${tiles(group('Tools').filter(i=>CAT[i]===c))}`).join('')};
+
+const link=i=>`<button data-go="${i}"><span>${P[i].icon}</span>${P[i].name}</button>`;
+/* ---------- posts, notices, admin ---------- */
+const BLOG='https://mrkingavi.blogspot.com';
+function loadFeed(){return new Promise((ok,no)=>{const cb='awFeed'+Date.now(),s=document.createElement('script');
+ const end=()=>{clearTimeout(t);s.remove();window[cb]=()=>{}};const t=setTimeout(()=>{end();no()},12000);
+ window[cb]=d=>{const list=(d.feed.entry||[]).map(e=>({t:e.title.$t||'Untitled',h:(e.content||e.summary||{}).$t||'',u:(e.link.find(l=>l.rel==='alternate')||{}).href||BLOG,d:e.published.$t.slice(0,10),l:(e.category||[]).map(c=>c.term)}));end();store.set('posts',list);ok(list)};
+ s.onerror=()=>{end();no()};s.src=`${BLOG}/feeds/posts/default?alt=json-in-script&max-results=150&callback=${cb}`;document.head.append(s)})}
+const isNotice=p=>p.l.some(l=>/^notice$/i.test(l));
+function openPost(p,back){
+ V.innerHTML=`<div class="row"><button id="bk">← Back</button>${p.u?`<a href="${esc(p.u)}" target="_blank" rel="noopener" style="color:var(--teal)">Open on blog</a>`:''}</div><h1 style="margin:12px 0">${esc(p.t)}</h1><iframe title="${esc(p.t)}" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads" style="width:100%;height:75vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
+ V.querySelector('iframe').srcdoc=`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>body{font-family:system-ui;margin:12px}img,video{max-width:100%;height:auto}</style>${p.h}`;
+ $('#bk').onclick=()=>go(back)}
+function feedPage(id,title,pick,mine,empty){
+ V.innerHTML=`<div class="row"><h1 style="margin:0;flex:1">${title}</h1><button id="rf">Refresh</button></div><p id="st" role="status"></p><div id="ls"></div>`;
+ const paint=()=>{const all=[...store.get(mine,[]),...store.get('posts',[]).filter(pick)];
+  $('#ls').innerHTML=all.length?all.map((p,i)=>`<button class="tile" data-p="${i}" style="width:100%;margin-bottom:10px"><b>${esc(p.t)}</b><small>${esc(p.d)}</small></button>`).join(''):`<p>${empty}</p>`;
+  $('#ls').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPost(all[b.dataset.p],id))};
+ const load=()=>{const st=$('#st');st.textContent='Checking the blog…';loadFeed().then(()=>{if(!st.isConnected||!$('#ls'))return;st.textContent='Up to date';paint()},()=>{if(st.isConnected)st.innerHTML=`Could not reach the blog from here. It needs internet and works in the downloaded file. <a href="${BLOG}" target="_blank" rel="noopener" style="color:var(--teal)">Open the blog</a>`})};
+ $('#rf').onclick=load;paint();load()}
+page('posts','📰','Posts','All posts from the blog',()=>feedPage('posts','Posts',p=>!isNotice(p),'myposts','No posts loaded yet.'));
+page('notice','📢','Notice','Updates from Mr King Avi',()=>feedPage('notice','Notice',isNotice,'mynotes','No notices yet.'));
+
+const ADMIN_HASH='95da7acab587117d82b58effde0e349a70de60ee0f5dbbf8cee437f28e04e3c3';
+const sha=async v=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits']);return [...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('aw-admin-v1'),iterations:300000},k,256))].map(b=>b.toString(16).padStart(2,'0')).join('')};
+let unlocked=false;
+page('admin','🛡️','Admin panel','PIN needed',()=>{
+ if(!unlocked){V.innerHTML='<h1>Admin panel</h1>'+panel(`<p>Only the app owner can open this.</p><label>PIN<input type="password" id="pin" maxlength="40" autocomplete="off"></label><button class="pri" id="ok">Unlock</button>`);
+  $('#ok').onclick=async()=>{const v=$('#pin').value;if(!v)return toast('Enter the PIN');if(await sha(v)!==ADMIN_HASH)return toast('Wrong PIN');unlocked=true;go('admin')};
+  $('#pin').onkeydown=e=>e.key==='Enter'&&$('#ok').click();return}
+ const items=[['mynotes','Notice'],['myposts','Post']].flatMap(([k,n])=>store.get(k,[]).map((p,i)=>({k,n,i,t:p.t})));
+ V.innerHTML=`<div class="row"><h1 style="margin:0;flex:1">Admin panel</h1><button id="lock">Lock</button></div>
+ <h3>Send to everyone</h3>${panel(`<p>Write a post on Blogger. Add the label <b>Notice</b> to show it under Notice. Without the label it shows under Posts.</p><p><a href="https://www.blogger.com" target="_blank" rel="noopener" style="color:var(--teal)">Open Blogger</a></p>`)}
+ <h3>Save on this device only</h3>${panel(`<select id="k" aria-label="Type"><option value="mynotes">Notice</option><option value="myposts">Post</option></select><input id="t" placeholder="Title" aria-label="Title"><textarea id="h" rows="6" placeholder="Text or HTML" aria-label="Text or HTML"></textarea><button class="pri" id="add">Save</button>`)}
+ <h3>Saved here</h3>${items.map(x=>`<div class="row" style="margin-bottom:8px"><span style="flex:1">${x.n}: ${esc(x.t)}</span><button data-k="${x.k}" data-i="${x.i}">Delete</button></div>`).join('')||'<p>Nothing saved yet.</p>'}`;
+ $('#lock').onclick=()=>{unlocked=false;go('admin')};
+ $('#add').onclick=()=>{const t=$('#t').value.trim(),h=$('#h').value.trim(),k=$('#k').value;if(!t||!h)return toast('Add a title and text');store.set(k,[{t,h:/<[a-z!]/i.test(h)?h:`<p style="white-space:pre-wrap">${esc(h)}</p>`,d:new Date().toLocaleDateString('en-GB'),u:'',l:[]},...store.get(k,[])]);go('admin');toast('Saved')};
+ V.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const l=store.get(b.dataset.k,[]);l.splice(b.dataset.i,1);store.set(b.dataset.k,l);go('admin')})});
+
+const home1=P.home.fn;
+P.home.fn=()=>{home1();$('#sky').insertAdjacentHTML('afterend',`<button class="tile" data-go="notice" style="width:100%;margin-bottom:8px"><b>📢 Notice</b><small>${esc([...store.get('mynotes',[]),...store.get('posts',[]).filter(isNotice)][0]?.t||'Tap to see updates')}</small></button>`);
+ V.insertAdjacentHTML('beforeend','<p style="text-align:center;color:var(--mute)">by Mr King Avi</p>')};
+
+const fold=(t,ids,open)=>`<details ${open?'open':''}><summary>${t} (${ids.length})</summary>${ids.map(link).join('')}</details>`;
+$('#side').innerHTML=['home','notice','posts','search','bot','updates'].map(link).join('')+'<h2>Tools</h2>'+[...new Set(group('Tools').map(i=>CAT[i]))].map((c,n)=>fold(c,group('Tools').filter(i=>CAT[i]===c),!n)).join('')+'<h2>Fun</h2>'+['Music','Games'].map(g=>fold(g,group(g))).join('')+'<h2>Mr King Avi</h2>'+['quote','videos','weather','gallery','skills','faq','contact','admin','settings','about'].map(link).join('');
+const menus={Explore:['home','tools','music','games'],Tools:['qr','calc','age','unit','img'],Games:['games','snake','g2048','flappy','pong'],Site:['notice','posts','admin','videos','weather','gallery','skills','quote'],Help:['bot','faq','contact','settings','about']};
+$('#menubar').innerHTML=Object.entries(menus).map(([n,l])=>`<div class="menu"><button aria-haspopup="true">${n} ▾</button><div class="drop">${l.map(link).join('')}</div></div>`).join('');
+$('#tabs').innerHTML=[['home','Home'],['tools','Tools'],['music','Music'],['games','Games'],['bot','Bot']].map(([i,n])=>`<button data-go="${i}"><span>${P[i].icon}</span>${n}</button>`).join('');
+document.addEventListener('click',e=>{
+ const m=e.target.closest('.menubar .menu>button');document.querySelectorAll('.menu').forEach(x=>x.classList.toggle('open',!!m&&x===m.parentNode&&!x.classList.contains('open')));
+ const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('drawer');document.querySelectorAll('.menu').forEach(x=>x.classList.remove('open'))}keyHandler&&keyHandler(e)});
+window.awBack=()=>{const b=document.body;if($('#lamp')){$('#lamp').remove();return true}if(b.classList.contains('drawer')){b.classList.remove('drawer');return true}if($('#bk')){$('#bk').click();return true}if(trail.length<2)return false;trail.pop();go(trail.at(-1),true);return true};
+$('#burger').onclick=()=>document.body.classList.toggle(matchMedia('(max-width:760px)').matches?'drawer':'mini');
+$('#shade').onclick=()=>document.body.classList.remove('drawer');
+$('#find').onclick=()=>go('search');
+function toggle(){const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;store.set('theme',n)}
+$('#mode').onclick=toggle;
+document.documentElement.dataset.theme=store.get('theme','dark');
+go('home');
+loadFeed().then(()=>{if($('#sky'))go('home')},()=>{});
+</script>
+</body>
+</html>
