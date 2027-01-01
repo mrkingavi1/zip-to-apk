@@ -131,15 +131,17 @@ public class MainActivity extends Activity {
     }
 
     private void savePhoto(String url) {
-        if (!url.startsWith("data:image/jpeg;base64,")) return;
+        if (!url.startsWith("data:image/") || !url.contains(";base64,")) return;
+        String mime = url.substring(5, url.indexOf(';'));
+        String ext = mime.equals("image/png") ? ".png" : mime.equals("image/webp") ? ".webp" : ".jpg";
         try {
             if (Build.VERSION.SDK_INT < 29) {
                 Toast.makeText(this, "Saving photos needs Android 10 or newer", Toast.LENGTH_LONG).show();
                 return;
             }
             ContentValues v = new ContentValues();
-            v.put(MediaStore.MediaColumns.DISPLAY_NAME, "avi-" + System.currentTimeMillis() + ".jpg");
-            v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, "avi-" + System.currentTimeMillis() + ext);
+            v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
             v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES);
             Uri to = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
             try (OutputStream out = getContentResolver().openOutputStream(to)) {
