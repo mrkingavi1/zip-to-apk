@@ -18,8 +18,12 @@ jobs:
       # Keep one signing key between builds so a new APK installs over the old one.
       - uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: avis-world-keystore-v1
+          path: ~/.awkey
+          key: avis-world-key-v2
+      - name: Create the signing key once
+        run: |
+          mkdir -p ~/.awkey
+          test -f ~/.awkey/debug.keystore || keytool -genkeypair -keystore ~/.awkey/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Avis World"
       - run: gradle -p avis-world assembleDebug
       - run: cp avis-world/app/build/outputs/apk/debug/app-debug.apk AvisWorld.apk
       - uses: actions/upload-artifact@v4

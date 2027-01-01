@@ -2,6 +2,8 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.mrkingavi.avisworld'
     compileSdk 34
+    def key = new File(System.getProperty('user.home'), '.awkey/debug.keystore')
+    if (key.exists()) signingConfigs { debug { storeFile key } }
     defaultConfig {
         applicationId 'com.mrkingavi.avisworld'
         minSdk 24
