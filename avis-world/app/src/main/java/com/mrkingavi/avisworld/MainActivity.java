@@ -25,8 +25,10 @@ import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -52,6 +54,8 @@ public class MainActivity extends Activity {
                             // fall back to the page inside the APK
                         }
                     }
+                    if (path.equals("posts.json")) return jsonResponse(Updater.posts(this));
+                    if (path.equals("videos.json")) return jsonResponse(Updater.videos(this));
                     return assets.handle("www/" + path);
                 }).build();
 
@@ -65,7 +69,11 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (HOST.equals(r.getUrl().getHost()) || !r.isForMainFrame()) return false;
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
+                    if ("share".equals(r.getUrl().getScheme())) {
+                        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, r.getUrl().getSchemeSpecificPart());
+                        startActivity(Intent.createChooser(send, "Share"));
+                    } else startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
                 } catch (ActivityNotFoundException ignored) {
                     // no app can open this link
                 }
@@ -109,11 +117,17 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             boolean updated = Updater.update(this);
             Updater.checkPosts(this);
+            Updater.checkVideos(this);
             if (updated) runOnUiThread(() -> {
                 Toast.makeText(this, "Avi's World updated", Toast.LENGTH_SHORT).show();
                 web.reload();
             });
         }).start();
+    }
+
+    private static WebResourceResponse jsonResponse(String body) {
+        return new WebResourceResponse("application/json", "utf-8",
+                new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
     }
 
     private void savePhoto(String url) {

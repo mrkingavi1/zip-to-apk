@@ -391,10 +391,17 @@ P.tools.fn=()=>{const cats=[...new Set(group('Tools').map(i=>CAT[i]))];V.innerHT
 const link=i=>`<button data-go="${i}"><span>${P[i].icon}</span>${P[i].name}</button>`;
 /* ---------- posts, notices, admin ---------- */
 const BLOG='https://mrkingavi.blogspot.com';
-function loadFeed(){return new Promise((ok,no)=>{const cb='awFeed'+Date.now(),s=document.createElement('script');
- const end=()=>{clearTimeout(t);s.remove();window[cb]=()=>{}};const t=setTimeout(()=>{end();no()},12000);
- window[cb]=d=>{const list=(d.feed.entry||[]).map(e=>({t:e.title.$t||'Untitled',h:(e.content||e.summary||{}).$t||'',u:(e.link.find(l=>l.rel==='alternate')||{}).href||BLOG,d:e.published.$t.slice(0,10),l:(e.category||[]).map(c=>c.term)}));end();store.set('posts',list);ok(list)};
- s.onerror=()=>{end();no()};s.src=`${BLOG}/feeds/posts/default?alt=json-in-script&max-results=150&callback=${cb}`;document.head.append(s)})}
+const inApp=location.hostname==='appassets.androidplatform.net';
+const toPost=e=>({t:e.title.$t||'Untitled',h:(e.content||e.summary||{}).$t||'',u:((e.link||[]).find(l=>l.rel==='alternate')||{}).href||BLOG,d:e.published.$t.slice(0,10),l:(e.category||[]).map(c=>c.term)});
+function jsonp(kind,start){return new Promise((ok,no)=>{const cb='awFeed'+kind+start+Date.now(),s=document.createElement('script');
+ const end=()=>{clearTimeout(t);s.remove();window[cb]=()=>{}};const t=setTimeout(()=>{end();no(Error('timeout'))},12000);
+ window[cb]=d=>{end();ok(d.feed.entry||[])};s.onerror=()=>{end();no(Error('blocked or offline'))};
+ s.src=`${BLOG}/feeds/${kind}/default?alt=json-in-script&max-results=150&start-index=${start}&callback=${cb}`;document.head.append(s)})}
+async function allEntries(kind){let out=[];for(let i=0;i<10;i++){const e=await jsonp(kind,out.length+1);if(!e.length)break;out=out.concat(e)}return out}
+async function loadFeed(){let entries=null;
+ if(inApp){try{const r=await fetch('posts.json?'+Date.now());if(r.ok){const d=await r.json();if(d.error&&!d.entry.length)throw Error(d.error);entries=d.entry}}catch(e){if(!(e instanceof TypeError))console.warn(e)}}
+ if(!entries){const posts=await allEntries('posts'),pages=await allEntries('pages').catch(()=>[]);entries=posts.concat(pages)}
+ const list=entries.map(toPost).sort((a,b)=>b.d.localeCompare(a.d));store.set('posts',list);return list}
 const isNotice=p=>p.l.some(l=>/^notice$/i.test(l));
 function openPost(p,back){
  V.innerHTML=`<div class="row"><button id="bk">← Back</button>${p.u?`<a href="${esc(p.u)}" target="_blank" rel="noopener" style="color:var(--teal)">Open on blog</a>`:''}</div><h1 style="margin:12px 0">${esc(p.t)}</h1><iframe title="${esc(p.t)}" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads" style="width:100%;height:75vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
@@ -405,7 +412,7 @@ function feedPage(id,title,pick,mine,empty){
  const paint=()=>{const all=[...store.get(mine,[]),...store.get('posts',[]).filter(pick)];
   $('#ls').innerHTML=all.length?all.map((p,i)=>`<button class="tile" data-p="${i}" style="width:100%;margin-bottom:10px"><b>${esc(p.t)}</b><small>${esc(p.d)}</small></button>`).join(''):`<p>${empty}</p>`;
   $('#ls').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPost(all[b.dataset.p],id))};
- const load=()=>{const st=$('#st');st.textContent='Checking the blog…';loadFeed().then(()=>{if(!st.isConnected||!$('#ls'))return;st.textContent='Up to date';paint()},()=>{if(st.isConnected)st.innerHTML=`Could not reach the blog from here. It needs internet and works in the downloaded file. <a href="${BLOG}" target="_blank" rel="noopener" style="color:var(--teal)">Open the blog</a>`})};
+ const load=()=>{const st=$('#st');st.textContent='Checking the blog…';loadFeed().then(l=>{if(!st.isConnected||!$('#ls'))return;st.textContent=l.length?l.length+' items from the blog':'The blog feed returned no posts. Check Blogger Settings, Site feed.';paint()},e=>{if(st.isConnected)st.innerHTML=`Could not load the blog (${esc(e&&e.message||'error')}). <a href="${BLOG}" target="_blank" rel="noopener" style="color:var(--teal)">Open the blog</a>`})};
  $('#rf').onclick=load;paint();load()}
 page('posts','📰','Posts','All posts from the blog',()=>feedPage('posts','Posts',p=>!isNotice(p),'myposts','No posts loaded yet.'));
 page('notice','📢','Notice','Updates from Mr King Avi',()=>feedPage('notice','Notice',isNotice,'mynotes','No notices yet.'));
@@ -430,8 +437,46 @@ const home1=P.home.fn;
 P.home.fn=()=>{home1();$('#sky').insertAdjacentHTML('afterend',`<button class="tile" data-go="notice" style="width:100%;margin-bottom:8px"><b>📢 Notice</b><small>${esc([...store.get('mynotes',[]),...store.get('posts',[]).filter(isNotice)][0]?.t||'Tap to see updates')}</small></button>`);
  V.insertAdjacentHTML('beforeend','<p style="text-align:center;color:var(--mute)">by Mr King Avi</p>')};
 
+
+/* ---------- YouTube ---------- */
+const CHANNEL='https://youtube.com/@mrkingavi',APK='https://github.com/mrkingavi1/zip-to-apk/releases/latest/download/AvisWorld.apk';
+function share(text){if(inApp)location.href='share:'+encodeURIComponent(text);else if(navigator.share)navigator.share({text}).catch(()=>{});else copy(text)}
+page('videos','▶️','Videos','New videos from Mr King Avi',()=>{
+ V.innerHTML=`<div class="row"><h1 style="margin:0;flex:1">Videos</h1><button id="rf">Refresh</button></div><p id="st" role="status"></p><div id="ls"></div><p><a href="${CHANNEL}" target="_blank" rel="noopener" style="color:var(--teal)">Open the YouTube channel</a></p>`;
+ const paint=()=>{const L=store.get('videos',[]);$('#ls').innerHTML=L.map((v,i)=>`<div class="panel" style="margin-bottom:12px"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" style="width:100%;border-radius:8px"><p><b>${esc(v.t)}</b><br><small>${esc(v.d)}</small></p><div class="row"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener" style="color:var(--teal)">▶ Watch</a><span class="sp"></span><button data-s="${i}">Invite friends</button></div></div>`).join('');
+  $('#ls').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const v=L[b.dataset.s];share(`Mr King Avi-র ভিডিওটা দেখুন: ${v.t}\nhttps://youtu.be/${v.id}`)})};
+ const load=async()=>{const st=$('#st');if(!inApp){st.textContent='The video list loads in the Android app.';return}st.textContent='Checking YouTube…';try{const d=await(await fetch('videos.json?'+Date.now())).json();if(d.video.length)store.set('videos',d.video);if(!st.isConnected)return;st.textContent=d.error?'Could not load videos ('+d.error+')':'';paint()}catch(e){if(st.isConnected)st.textContent='Install the latest APK to see videos here.'}};
+ $('#rf').onclick=load;paint();load()});
+
+/* ---------- Avi Bot ---------- */
+P.bot.desc='Ask any question';
+P.bot.fn=()=>{V.innerHTML='<h1>Avi Bot</h1>'+panel(`<div class="chat" id="l" style="height:52vh" aria-live="polite"></div><div class="row"><input id="t" placeholder="Ask anything / যা খুশি জিজ্ঞেস করুন" style="flex:1;margin:0"><button class="pri" id="s">Send</button></div>
+ <details style="margin-top:10px"><summary>AI key</summary><p><small>For AI answers, paste your own free Gemini API key. It is kept only on this device. Questions are sent to Google. Without a key the bot searches Wikipedia.</small></p><input type="password" id="k" placeholder="Gemini API key" autocomplete="off"><input id="m" aria-label="Model name"><button id="sv">Save</button> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--teal)">Get a key</a></details>`);
+ const hist=[];$('#k').value=store.get('gkey','');$('#m').value=store.get('gmodel','gemini-3.5-flash-lite');
+ $('#sv').onclick=()=>{store.set('gkey',$('#k').value.trim());store.set('gmodel',$('#m').value.trim()||'gemini-3.5-flash-lite');toast('Saved')};
+ const say=(t,me)=>{const p=document.createElement('p');p.textContent=t;p.style.whiteSpace='pre-wrap';if(me)p.className='me';$('#l').append(p);$('#l').scrollTop=1e6;return p};
+ say('Hi! I am Avi Bot. Ask a question, type a sum, or say "open piano".');
+ async function gemini(q){const key=store.get('gkey','');const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(store.get('gmodel','gemini-3.5-flash-lite'))}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'You are Avi Bot in the app Avi\'s World by Mr King Avi. Reply briefly in the language of the user.'}]},contents:[...hist,{role:'user',parts:[{text:q}]}]})});
+  const d=await r.json();if(!r.ok)throw Error(d.error&&d.error.message||'HTTP '+r.status);const a=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('');if(!a)throw Error('No answer');hist.push({role:'user',parts:[{text:q}]},{role:'model',parts:[{text:a}]});hist.splice(0,hist.length-12);return a}
+ async function wiki(q){const lang=/[\u0980-\u09FF]/.test(q)?'bn':'en';const key=q.replace(/[?？।]/g,'').replace(/^(who|what|where)\s+(is|are|was)\s+/i,'').replace(/\s+(কি|কী|কে|কোথায়)$/,'');
+  const d=await(await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=4&gsrsearch=${encodeURIComponent(key)}`)).json();
+  const p=d.query&&Object.values(d.query.pages)[0];return p&&p.extract?`${p.extract}\n(Wikipedia: ${p.title})`:'I could not find that. Add a Gemini key under "AI key" for AI answers.'}
+ const send=async()=>{const v=$('#t').value.trim();if(!v)return;$('#t').value='';say(v,true);const q=v.toLowerCase(),r=calc(q);if(r!==null)return say('= '+r);
+  const m=q.match(/^(?:open|kholo)\s+(.+)/)||[];const hit=Object.keys(P).find(i=>P[i].name.toLowerCase()===(m[1]||q)||i===m[1]);if(hit){say('Opening '+P[hit].name);timers.push(setTimeout(()=>go(hit),400));return}
+  const w=say('…');try{w.textContent=await(store.get('gkey','')?gemini(v):wiki(v))}catch(e){w.textContent='Could not answer: '+e.message}$('#l')&&($('#l').scrollTop=1e6)};
+ $('#s').onclick=send;$('#t').onkeydown=e=>e.key==='Enter'&&send()};
+
+/* ---------- more features ---------- */
+page('share','📤','Share the app','Invite friends',()=>{V.innerHTML='<h1>Share Avi’s World</h1>'+panel(`<p>Send your friends the download link.</p><button class="pri" id="s">Share</button>`);$('#s').onclick=()=>share("Avi's World অ্যাপটা নিন: "+APK)});
+tool('draw','✏️','Drawing pad','Design','Draw with your finger',()=>{V.innerHTML=panel('<div class="row"><input type="color" id="c" value="#ff00ff" style="width:70px" aria-label="Colour"><input type="range" id="w" min="1" max="30" value="5" style="flex:1" aria-label="Brush size"><button id="cl">Clear</button></div><canvas id="p" width="500" height="500" style="width:100%;background:#fff;border-radius:10px;touch-action:none"></canvas>');
+ const c=$('#p'),x=c.getContext('2d');let last;const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*500/r.height]};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);last=at(e)};c.onpointerup=c.onpointercancel=()=>last=null;c.onpointermove=e=>{if(!last)return;const p=at(e);x.strokeStyle=$('#c').value;x.lineWidth=$('#w').value;x.lineCap='round';x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p};$('#cl').onclick=()=>x.clearRect(0,0,500,500)});
+tool('habit','🔥','Habit tracker','Everyday','Daily streaks',()=>{const day=n=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4-n*864e5).toISOString().slice(0,10);
+ const paint=()=>{const L=store.get('habit',[]);V.innerHTML=panel(`<div class="row"><input id="t" placeholder="New habit" aria-label="New habit" style="flex:1;margin:0"><button class="pri" id="a">Add</button></div>${L.map((h,i)=>{let n=0,k=h.d.includes(day(0))?0:1;while(h.d.includes(day(k++)))n++;return `<div class="row" style="margin-top:10px"><span style="flex:1">${esc(h.t)}<br><small>🔥 ${n} day streak</small></span><button data-d="${i}">${h.d.includes(day(0))?'✅ Done':'Mark today'}</button><button data-x="${i}" aria-label="Delete">✕</button></div>`}).join('')}`);
+  const save=()=>{store.set('habit',L);paint()};$('#a').onclick=()=>{const t=$('#t').value.trim();if(t){L.push({t,d:[]});save()}};V.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const h=L[b.dataset.d],t=day(0);h.d=h.d.includes(t)?h.d.filter(x=>x!==t):[...h.d,t];save()});V.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{L.splice(b.dataset.x,1);save()})};paint()});
+
 const fold=(t,ids,open)=>`<details ${open?'open':''}><summary>${t} (${ids.length})</summary>${ids.map(link).join('')}</details>`;
-$('#side').innerHTML=['home','notice','posts','search','bot','updates'].map(link).join('')+'<h2>Tools</h2>'+[...new Set(group('Tools').map(i=>CAT[i]))].map((c,n)=>fold(c,group('Tools').filter(i=>CAT[i]===c),!n)).join('')+'<h2>Fun</h2>'+['Music','Games'].map(g=>fold(g,group(g))).join('')+'<h2>Mr King Avi</h2>'+['quote','videos','weather','gallery','skills','faq','contact','admin','settings','about'].map(link).join('');
+$('#side').innerHTML=['home','notice','posts','videos','search','bot','updates'].map(link).join('')+'<h2>Tools</h2>'+[...new Set(group('Tools').map(i=>CAT[i]))].map((c,n)=>fold(c,group('Tools').filter(i=>CAT[i]===c),!n)).join('')+'<h2>Fun</h2>'+['Music','Games'].map(g=>fold(g,group(g))).join('')+'<h2>Mr King Avi</h2>'+['quote','videos','weather','gallery','skills','faq','contact','share','admin','settings','about'].map(link).join('');
 const menus={Explore:['home','tools','music','games'],Tools:['qr','calc','age','unit','img'],Games:['games','snake','g2048','flappy','pong'],Site:['notice','posts','admin','videos','weather','gallery','skills','quote'],Help:['bot','faq','contact','settings','about']};
 $('#menubar').innerHTML=Object.entries(menus).map(([n,l])=>`<div class="menu"><button aria-haspopup="true">${n} ▾</button><div class="drop">${l.map(link).join('')}</div></div>`).join('');
 $('#tabs').innerHTML=[['home','Home'],['tools','Tools'],['music','Music'],['games','Games'],['bot','Bot']].map(([i,n])=>`<button data-go="${i}"><span>${P[i].icon}</span>${n}</button>`).join('');
