@@ -449,6 +449,8 @@ page('videos','▶️','Videos','New videos from Mr King Avi',()=>{
  $('#rf').onclick=load;paint();load()});
 
 /* ---------- Avi Bot ---------- */
+const BOT_SERVER=''; // Cloudflare Worker address, see avis-world/server/worker.js
+async function server(q,hist){const r=await fetch(BOT_SERVER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[...hist,{role:'user',parts:[{text:q}]}]})});const d=await r.json();if(!d.text)throw Error(d.error||'HTTP '+r.status);hist.push({role:'user',parts:[{text:q}]},{role:'model',parts:[{text:d.text}]});hist.splice(0,hist.length-12);return d.text}
 P.bot.desc='Ask any question';
 P.bot.fn=()=>{V.innerHTML='<h1>Avi Bot</h1>'+panel(`<div class="chat" id="l" style="height:52vh" aria-live="polite"></div><div class="row"><input id="t" placeholder="Ask anything / যা খুশি জিজ্ঞেস করুন" style="flex:1;margin:0"><button class="pri" id="s">Send</button></div>
  <details style="margin-top:10px"><summary>AI key</summary><p><small>For AI answers, paste your own free Gemini API key. It is kept only on this device. Questions are sent to Google. Without a key the bot searches Wikipedia.</small></p><input type="password" id="k" placeholder="Gemini API key" autocomplete="off"><input id="m" aria-label="Model name"><button id="sv">Save</button> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--teal)">Get a key</a></details>`);
@@ -463,7 +465,7 @@ P.bot.fn=()=>{V.innerHTML='<h1>Avi Bot</h1>'+panel(`<div class="chat" id="l" sty
   const p=d.query&&Object.values(d.query.pages)[0];return p&&p.extract?`${p.extract}\n(Wikipedia: ${p.title})`:'I could not find that. Add a Gemini key under "AI key" for AI answers.'}
  const send=async()=>{const v=$('#t').value.trim();if(!v)return;$('#t').value='';say(v,true);const q=v.toLowerCase(),r=calc(q);if(r!==null)return say('= '+r);
   const m=q.match(/^(?:open|kholo)\s+(.+)/)||[];const hit=Object.keys(P).find(i=>P[i].name.toLowerCase()===(m[1]||q)||i===m[1]);if(hit){say('Opening '+P[hit].name);timers.push(setTimeout(()=>go(hit),400));return}
-  const w=say('…');try{w.textContent=await(store.get('gkey','')?gemini(v):wiki(v))}catch(e){w.textContent='Could not answer: '+e.message}$('#l')&&($('#l').scrollTop=1e6)};
+  const w=say('…');try{w.textContent=await(store.get('gkey','')?gemini(v):BOT_SERVER?server(v,hist):wiki(v))}catch(e){w.textContent='Could not answer: '+e.message}$('#l')&&($('#l').scrollTop=1e6)};
  $('#s').onclick=send;$('#t').onkeydown=e=>e.key==='Enter'&&send()};
 
 /* ---------- more features ---------- */
