@@ -24,11 +24,14 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -42,10 +45,19 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " AvisApp2");
+        // Saving photos: only the app page can send; sandboxed post frames have no origin.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "awSave", Collections.singleton("https://" + HOST),
+                    (view, message, origin, isMainFrame, reply) -> {
+                        if (isMainFrame && message.getData() != null) savePhoto(message.getData());
+                    });
+        }
         web.setFitsSystemWindows(true);
 
         final WebViewAssetLoader.AssetsPathHandler assets = new WebViewAssetLoader.AssetsPathHandler(this);
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/media/", path -> Media.handle(this, path))
                 .addPathHandler("/www/", path -> {
                     if (path.equals("index.html") && Updater.useDownloaded(this)) {
                         try {
@@ -68,6 +80,11 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (HOST.equals(r.getUrl().getHost()) || !r.isForMainFrame()) return false;
+                if ("perm".equals(r.getUrl().getScheme())) {
+                    String kind = r.getUrl().getSchemeSpecificPart().equals("audio") ? "audio" : "image";
+                    requestPermissions(Media.permissions(kind), 3);
+                    return true;
+                }
                 try {
                     if ("share".equals(r.getUrl().getScheme())) {
                         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -151,6 +168,19 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Could not save the photo", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request != 3) return;
+        for (int r : results) {
+            if (r == PackageManager.PERMISSION_GRANTED) {
+                web.evaluateJavascript("window.awPerm&&awPerm()", null);
+                return;
+            }
+        }
+        // Denied: Android may not ask again, so point to the app settings.
+        Toast.makeText(this, "Allow it from Settings > Apps > Avi's World > Permissions", Toast.LENGTH_LONG).show();
     }
 
     @Override
